@@ -9,6 +9,7 @@
 
 package org.openmarkov.inference.asymmetricRecursiveEvaluation;
 
+import java.util.HashMap;
 import java.util.List;
 
 import org.openmarkov.core.model.network.State;
@@ -24,6 +25,7 @@ public class AsymmetryGraphNode {
 	private AsymmetryGraphNode parent = null;
 	private TreeADDPotential optimalStrategy;
 	private TablePotential expectedUtility;
+	private TablePotential evidenceProbability;
 
 	public AsymmetryGraphNode()
 	{
@@ -70,5 +72,11 @@ public class AsymmetryGraphNode {
 	}
 	public int getState() {
 		return state;
+	}
+	public void setEvidenceProbability(TablePotential evidenceProbability) {
+		this.evidenceProbability = evidenceProbability;
+	}
+	public TablePotential getEvidenceProbability() {
+		return this.evidenceProbability;
 	}
 }
