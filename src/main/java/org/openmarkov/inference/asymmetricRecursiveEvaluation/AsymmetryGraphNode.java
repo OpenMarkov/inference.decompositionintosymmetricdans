@@ -20,27 +20,20 @@ import org.openmarkov.core.model.network.potential.treeadd.TreeADDPotential;
 public class AsymmetryGraphNode {
 	private List<Variable> revealedVariables;
 	private Variable asymmetricVariable;
-	private State state;
+	private int state;
 	private AsymmetryGraphNode parent = null;
 	private TreeADDPotential optimalStrategy;
 	private TablePotential expectedUtility;
-	private List<Potential> conditionedPotentials;
 
 	public AsymmetryGraphNode()
 	{
 		this.asymmetricVariable = null;
-		this.state = null;
+		this.state = -1;
 	}
-	public AsymmetryGraphNode(Variable asymmetricVariable, State state)
+	public AsymmetryGraphNode(Variable asymmetricVariable, int state)
 	{
 		this.asymmetricVariable = asymmetricVariable;
 		this.state = state;
-	}
-	public List<Potential> getConditionedPotentials() {
-		return conditionedPotentials;
-	}
-	public void setConditionedPotentials(List<Potential> conditionedPotentials) {
-		this.conditionedPotentials = conditionedPotentials;
 	}
 	public List<Variable> getRevealedVariables() {
 		return revealedVariables;
@@ -70,11 +63,12 @@ public class AsymmetryGraphNode {
 	public String toString()
 	{
 		StringBuffer sb = new StringBuffer();
-		sb.append(expectedUtility.toString() + ";");
+		sb.append(asymmetricVariable != null?asymmetricVariable.toString() + "=" + asymmetricVariable.getStateName(state) : "");
+		sb.append(expectedUtility != null?expectedUtility.toString() + ";" : "");
 		sb.append(revealedVariables != null? revealedVariables.toString() : "");
 		return sb.toString();
 	}
-	public State getState() {
+	public int getState() {
 		return state;
 	}
 }

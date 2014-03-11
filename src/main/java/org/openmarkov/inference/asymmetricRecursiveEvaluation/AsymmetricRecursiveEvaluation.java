@@ -22,6 +22,7 @@ import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
+import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
@@ -100,28 +101,19 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 	private void resolve() {
 		AsymmetryGraphNode root = resolve (probNet, probNet, null);
 		globalUtility = root.getExpectedUtility();
-		List<Potential> conditionedPotentials = root.getConditionedPotentials();
-		for(Variable variable : globalUtility.getVariables())
-		{
-			List<Potential> newPotentials = new ArrayList<>();
-			List<TablePotential> potentials = new ArrayList<>();
-			for(Potential conditionedPotential : conditionedPotentials)
+		try {
+			for(Variable variable : globalUtility.getVariables())
 			{
-				if(conditionedPotential.contains(variable))
-				{
-					potentials.add((TablePotential)conditionedPotential);
-				}else
-				{
-					newPotentials.add(conditionedPotential);
-				}
+				TablePotential marginalProb = getMarginalProbability(variable, probNet, root, new ArrayList<Variable>());
+				List<TablePotential> potentials = new ArrayList<>();
+				potentials.add(marginalProb);
+				potentials.add(globalUtility);
+				globalUtility = DiscretePotentialOperations.multiplyAndMarginalize(potentials, variable);
 			}
-			TablePotential probability = DiscretePotentialOperations.multiplyAndMarginalize(potentials, variable);
-			newPotentials.add(probability);
-			conditionedPotentials = newPotentials;
-			potentials.add(globalUtility);
-			globalUtility = DiscretePotentialOperations.multiplyAndMarginalize(potentials, variable);
-			globalUtility = DiscretePotentialOperations.divide(globalUtility, probability);
-		}
+		} catch (Exception e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}				
 	}
 	
     /**
@@ -145,9 +137,10 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 	    			// Calculate optimal tree for all values of the observed node, join them multiplying probability?
 	    			List<AsymmetryGraphNode> resolvedStates = new ArrayList<>();
 	    			Variable asymmetricObservedVariable = asymmetricObservedNodes.get(0).getVariable();
-					for(State state : asymmetricObservedVariable.getStates())
+					for(int i=0; i< asymmetricObservedVariable.getNumStates() ; ++i)
 					{
-						root = new AsymmetryGraphNode(asymmetricObservedVariable, state);
+						State state = asymmetricObservedVariable.getStates()[i];
+						root = new AsymmetryGraphNode(asymmetricObservedVariable, i);
 						root.setParent(parentNode);
 						ProbNet nextProbNet = probNet.copy();
 	    				ProbNode asymmetricObservedNode =  nextProbNet.getProbNode(asymmetricObservedVariable);
@@ -161,24 +154,13 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 						for(ProbNode revealedNode : revealedNodes)
 						{
 							Variable revealedVariable = revealedNode.getVariable();
-							List<Potential> newPotentials = new ArrayList<>();
 							List<TablePotential> potentials = new ArrayList<>();
-							for(Potential conditionedPotential : node.getConditionedPotentials())
-							{
-								if(conditionedPotential.contains(revealedVariable))
-								{
-									potentials.add((TablePotential)conditionedPotential);
-								}else
-								{
-									newPotentials.add(conditionedPotential);
-								}
-							}
-							TablePotential probability = DiscretePotentialOperations.multiplyAndMarginalize(potentials, revealedVariable);
-							newPotentials.add(probability);
-							node.setConditionedPotentials(newPotentials);
+							TablePotential marginalProbability = getMarginalProbability(revealedVariable, originalProbNet, root, alwaysObservedVariables);
+							potentials.add(marginalProbability);
 							potentials.add(expectedUtility);
 							expectedUtility = DiscretePotentialOperations.multiplyAndMarginalize(potentials, revealedVariable);
-							expectedUtility = DiscretePotentialOperations.divide(expectedUtility, probability);
+    						//expectedUtility = DiscretePotentialOperations.divide(expectedUtility, marginalProbability);
+							
 							// Eliminate unobserved variables from utility
 							Set<Variable> variablesToEliminate = new HashSet<>(expectedUtility.getVariables());
 							variablesToEliminate.removeAll(alwaysObservedVariables);
@@ -189,7 +171,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 								variablesToEliminate.addAll(potential.getVariables());
 								variablesToEliminate.remove(variableToEliminate);
 								List<TablePotential> projectedPotentials = potential.tableProject(new EvidenceCase(), null);
-								probability = DiscretePotentialOperations.multiplyAndMarginalize(projectedPotentials, variableToEliminate);
+								TablePotential probability = DiscretePotentialOperations.multiplyAndMarginalize(projectedPotentials, variableToEliminate);
 								projectedPotentials.add(expectedUtility);
 								expectedUtility = DiscretePotentialOperations.multiplyAndMarginalize(projectedPotentials, variableToEliminate);
 								expectedUtility = DiscretePotentialOperations.divide(expectedUtility, probability);
@@ -197,32 +179,18 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 						}					
 						node.setExpectedUtility(expectedUtility);
 						resolvedStates.add(node);
-						root.setConditionedPotentials(node.getConditionedPotentials());
 					}
 					// Join all states into single utility potential 
 					List<Variable> potentialVariables = resolvedStates.get(0).getExpectedUtility().getVariables();
 					potentialVariables.add(asymmetricObservedVariable);
 					TablePotential expectedUtility = new TablePotential(potentialVariables, PotentialRole.UTILITY);
-					int index = 0;
 					for(int i=0; i<resolvedStates.size(); ++i)
 					{
 						TablePotential newExpectedUtility = resolvedStates.get(i).getExpectedUtility();
 						for(int j=0; j<newExpectedUtility.values.length;++j)
-							expectedUtility.values[index++] = newExpectedUtility.values[j];
+							expectedUtility.values[i] = newExpectedUtility.values[j];
 					}
 					root.setExpectedUtility(expectedUtility);
-					// create marginalised probability potential for observed variable
-					TablePotential marginalisedProbability = new TablePotential(Arrays.asList(asymmetricObservedVariable), PotentialRole.CONDITIONAL_PROBABILITY);
-					List<Potential> parentPotentials = getParentPotentials(originalProbNet, root);
-					EvidenceCase evidenceCase = getParentEvidence(originalProbNet, parentNode);
-					evidenceCase.addFinding(new Finding(asymmetricObservedVariable, 0));
-					for(int i=0; i<asymmetricObservedVariable.getNumStates(); ++i)
-					{
-						evidenceCase.changeFinding(new Finding(asymmetricObservedVariable, i));
-						marginalisedProbability.values[i] = getProbability(parentPotentials, originalProbNet, evidenceCase);
-					}
-					marginalisedProbability = DiscretePotentialOperations.normalize(marginalisedProbability);
-					root.getConditionedPotentials().add(marginalisedProbability);
 	    		}else
 	    		{
 	    			List<ProbNode> nextDecisions = getNextDecisions(probNet);
@@ -231,9 +199,10 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 	    			{
 	        			List<AsymmetryGraphNode> resolvedStates = new ArrayList<>();
 	        			Variable decisionVariable = nextDecision.getVariable();
-	    				for(State state : decisionVariable.getStates())
-	    				{
-		    				root = new AsymmetryGraphNode(decisionVariable, state);
+	        			for(int i=0; i< decisionVariable.getNumStates() ; ++i)
+						{
+							State state = decisionVariable.getStates()[i];
+		    				root = new AsymmetryGraphNode(decisionVariable, i);
 		    				root.setParent(parentNode);
 	    					ProbNet decisionlessProbNet = probNet.copy();
 	        				ProbNode decisionNode =  decisionlessProbNet.getProbNode(decisionVariable);
@@ -247,27 +216,12 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 	    					for(ProbNode revealedNode : revealedNodes)
 	    					{
 	    						Variable revealedVariable = revealedNode.getVariable();
-	    						List<Potential> newPotentials = new ArrayList<>();
-	    						List<TablePotential> potentials = new ArrayList<>();
-	    						for(Potential conditionedPotential : node.getConditionedPotentials())
-	    						{
-	    							if(conditionedPotential.contains(revealedVariable))
-	    							{
-	    								potentials.add((TablePotential)conditionedPotential);
-	    							}else
-	    							{
-	    								newPotentials.add(conditionedPotential);
-	    							}
-	    						}
-	    						if(!potentials.isEmpty())
-	    						{
-		    						TablePotential probability = DiscretePotentialOperations.multiplyAndMarginalize(potentials, revealedVariable);
-		    						newPotentials.add(probability);
-		    						node.setConditionedPotentials(newPotentials);
-		    						potentials.add(expectedUtility);
-		    						expectedUtility = DiscretePotentialOperations.multiplyAndMarginalize(potentials, revealedVariable);
-		    						expectedUtility = DiscretePotentialOperations.divide(expectedUtility, probability);
-	    						}
+								List<TablePotential> potentials = new ArrayList<>();
+								TablePotential marginalProbability = getMarginalProbability(revealedVariable, originalProbNet, root, alwaysObservedVariables);
+								potentials.add(marginalProbability);
+								potentials.add(expectedUtility);
+	    						expectedUtility = DiscretePotentialOperations.multiplyAndMarginalize(potentials, revealedVariable);
+	    						//expectedUtility = DiscretePotentialOperations.divide(expectedUtility, marginalProbability);
 	    					}
 	    					// Make sure always observed variables are in all potentials
     						if(!expectedUtility.getVariables().containsAll(alwaysObservedVariables))
@@ -279,15 +233,14 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
     							
     							double[] originalValues = expectedUtility.values; 
     							expectedUtility = new TablePotential(variables, expectedUtility.getPotentialRole());
-    							int i=0;
+    							int ind=0;
     							while(i<expectedUtility.values.length)
     							{
     								for(int j=0; j<originalValues.length;++j)
-    									expectedUtility.values[i++] = originalValues[j];
+    									expectedUtility.values[ind++] = originalValues[j];
     							}
     						}	    					
 	    					node.setExpectedUtility(expectedUtility);
-	    					root.setConditionedPotentials(node.getConditionedPotentials());
 	    					resolvedStates.add(node);    				
 	    				}
 	    				// Join by maximization
@@ -321,12 +274,6 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 	    		//Potential optimalStrategy = buildOptimalStrategyTree(variableElimination, probNet);
 	    		root.setExpectedUtility(variableElimination.getGlobalUtility());
 	    		List<Potential> probabilityPotentials = new ArrayList<>();
-	    		for(Potential potential : variableElimination.getConditionedPotentials())
-	    		{
-	    			if(!potential.isUtility())
-	    				probabilityPotentials.add(potential);
-	    		}
-	    		root.setConditionedPotentials(probabilityPotentials);
 	    	}
     	}catch(Exception e)
     	{
@@ -336,60 +283,90 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
         return root;
     }
     
-	private double getProbability(List<Potential> parentPotentials, ProbNet originalProbNet, EvidenceCase evidenceCase) throws InvalidStateException, IncompatibleEvidenceException {
+    private TablePotential getMarginalProbability(Variable variable, ProbNet probNet, AsymmetryGraphNode node, List<Variable> alwaysObservedVariables) throws Exception
+    {
+    	List<Variable> potentialVariables = new ArrayList<>(alwaysObservedVariables);
+ 		potentialVariables.add(0, variable);
+    	TablePotential marginalisedProbability = new TablePotential(potentialVariables, PotentialRole.CONDITIONAL_PROBABILITY);
+ 		int[] offsets = marginalisedProbability.getOffsets();
+ 		int[] dimensions = marginalisedProbability.getDimensions();
+		List<Potential> parentPotentials = getScenarioPotentials(probNet, node);
+		parentPotentials.addAll(probNet.getProbNode(variable).getPotentials());
+		for(Variable alwaysObservedVariable : alwaysObservedVariables)
+		{
+			parentPotentials.addAll(probNet.getProbNode(alwaysObservedVariable).getPotentials());
+		}
+		HashMap<Variable, Integer> scenarioMap = getScenarioMap(probNet, node);
+		for(int i=0; i<marginalisedProbability.values.length; ++i)
+		{
+			for(int j=0;j<potentialVariables.size();++j)
+				scenarioMap.put(potentialVariables.get(j), (i/offsets[j]) % dimensions[j]);
+			marginalisedProbability.values[i] = getProbability(parentPotentials, probNet, scenarioMap);
+		}
+		return DiscretePotentialOperations.normalize(marginalisedProbability);    	
+    }
+    
+	private double getProbability(List<Potential> parentPotentials, ProbNet originalProbNet, HashMap<Variable, Integer> scenarioMap) throws InvalidStateException, IncompatibleEvidenceException {
 		Set<Variable> variableSet = new HashSet<>();
 		double probability = 0;
 		for(Potential potential : parentPotentials)
 		{
 			variableSet.addAll(potential.getVariables());
 		}
-		if(evidenceCase.getVariables().containsAll(variableSet))
+		if(scenarioMap.keySet().containsAll(variableSet))
 		{
 			probability = 1;
 			for(Potential potential : parentPotentials)
 			{
-				probability *= potential.getProbability(evidenceCase);
+				probability *= potential.getProbability(scenarioMap);
 			}
 		}else
 		{
-			evidenceCase = new EvidenceCase(evidenceCase);
-			variableSet.removeAll(evidenceCase.getVariables());
+			scenarioMap = new HashMap<Variable,Integer>(scenarioMap);
+			variableSet.removeAll(scenarioMap.keySet());
 			Variable variable =  variableSet.iterator().next();
 			parentPotentials = new ArrayList<>(parentPotentials);
 			List<Potential> potentials = probNet.getProbNode(variable).getPotentials();
 			if(potentials !=null && !potentials.isEmpty())
 				parentPotentials.add(potentials.get(0));
-			evidenceCase.addFinding(new Finding(variable, 0));
 			for(int i= 0; i < variable.getNumStates() ; i++)
 			{
-				evidenceCase.changeFinding(new Finding(variable, i));
-				probability += getProbability(parentPotentials, originalProbNet, evidenceCase);
+				scenarioMap.put(variable, i);
+				probability += getProbability(parentPotentials, originalProbNet, scenarioMap);
 			}
 		}
 		return probability;
 	}
 
-	private EvidenceCase getParentEvidence(ProbNet probNet, AsymmetryGraphNode parentNode)
+	private HashMap<Variable,Integer> getScenarioMap(ProbNet probNet, AsymmetryGraphNode parentNode)
 			throws InvalidStateException, IncompatibleEvidenceException {
-		EvidenceCase evidence = new EvidenceCase();
+		HashMap<Variable,Integer> scenarioMap = new HashMap<>();
 		AsymmetryGraphNode node = parentNode;
 		while(node != null)
 		{
-			evidence.addFinding(new Finding(node.getAsymmetricVariable(), node.getState()));
+			scenarioMap.put(node.getAsymmetricVariable(), node.getState());
 			node = node.getParent();
 		}
-		return evidence;
+		return scenarioMap;
 	}
 
-	private List<Potential> getParentPotentials(ProbNet probNet, AsymmetryGraphNode parentNode) {
+	private List<Potential> getScenarioPotentials(ProbNet probNet, AsymmetryGraphNode node) {
 		List<Potential> parentPotentials = new ArrayList<>(); 
-		AsymmetryGraphNode node = parentNode;
-		while(node != null)
+		AsymmetryGraphNode currentNode = node;
+		while(currentNode != null)
 		{
-			List<Potential> potentials = probNet.getProbNode(node.getAsymmetricVariable()).getPotentials();
+			ProbNode probNode = probNet.getProbNode(currentNode.getAsymmetricVariable());
+			if(probNode == null)
+			{
+				try {
+					probNode = probNet.getProbNode(currentNode.getAsymmetricVariable().getName());
+				} catch (ProbNodeNotFoundException e) {
+				}
+			}
+			List<Potential> potentials = probNode.getPotentials();
 			if(potentials !=null && !potentials.isEmpty())
 				parentPotentials.add(potentials.get(0));
-			node = node.getParent();
+			currentNode = currentNode.getParent();
 		}
 		return parentPotentials;
 	}

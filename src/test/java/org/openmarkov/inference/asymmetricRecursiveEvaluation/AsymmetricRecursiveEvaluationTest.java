@@ -46,8 +46,11 @@ public class AsymmetricRecursiveEvaluationTest {
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
 		ProbNet diabetesDAN = NetsFactory.buildReactorDAN();
+		for(int i=0; i < 10000; ++i)
+		{
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(diabetesDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
 		Assert.assertEquals(10.0627, globalUtility.values[0], 0.0001);
+		}
 	}	
 }
