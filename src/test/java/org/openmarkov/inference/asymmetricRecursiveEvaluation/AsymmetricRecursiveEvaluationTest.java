@@ -11,7 +11,6 @@ import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.model.network.NetsFactory;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.inference.asymmetricRecursiveEvaluation.AsymmetricRecursiveEvaluation;
 
 public class AsymmetricRecursiveEvaluationTest {
 	
@@ -32,13 +31,9 @@ public class AsymmetricRecursiveEvaluationTest {
 	@Test
 	public void testDatingDAN() throws NodeNotFoundException, NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
 		ProbNet datingDAN = NetsFactory.buildDatingDAN();
-		
-		for(int i=0; i < 10000; ++i)
-		{
-			AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(datingDAN);
-			TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
-			Assert.assertEquals(9.4076, globalUtility.values[0], 0.0001);
-		}
+		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(datingDAN);
+		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
+		Assert.assertEquals(9.4076, globalUtility.values[0], 0.0001);
 	}
 	
 	@Test
@@ -46,11 +41,17 @@ public class AsymmetricRecursiveEvaluationTest {
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
 		ProbNet diabetesDAN = NetsFactory.buildReactorDAN();
-		for(int i=0; i < 10000; ++i)
-		{
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(diabetesDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
 		Assert.assertEquals(10.0627, globalUtility.values[0], 0.0001);
-		}
+	}	
+	
+	@Test
+	public void testNtests() throws NodeNotFoundException, IncompatibleEvidenceException,
+			UnexpectedInferenceException, NotEvaluableNetworkException {
+
+		ProbNet nTestsDAN = NetsFactory.buildNTestsDAN(7);
+		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(nTestsDAN);
+		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
 	}	
 }
