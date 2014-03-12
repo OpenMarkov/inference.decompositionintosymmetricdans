@@ -65,9 +65,10 @@ public class AsymmetryGraphNode {
 	public String toString()
 	{
 		StringBuffer sb = new StringBuffer();
-		sb.append(asymmetricVariable != null?asymmetricVariable.toString() + "=" + asymmetricVariable.getStateName(state) : "");
+		sb.append(asymmetricVariable != null?asymmetricVariable.toString() + "=" + asymmetricVariable.getStateName(state) + ";": "");
 		sb.append(expectedUtility != null?expectedUtility.toString() + ";" : "");
-		sb.append(revealedVariables != null? revealedVariables.toString() : "");
+		sb.append(revealedVariables != null? revealedVariables.toString() + ";" : "");
+		sb.append(evidenceProbability != null? evidenceProbability.toString() : "");
 		return sb.toString();
 	}
 	public int getState() {
