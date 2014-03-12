@@ -10,9 +10,10 @@
 package org.openmarkov.inference.asymmetricRecursiveEvaluation;
 
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -44,9 +45,50 @@ import org.openmarkov.inference.variableElimination.VariableElimination;
 
 public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 
+	private class Scenario
+	{
+		private List<Variable> variables;
+		private List<Integer> states;
+		private HashMap<Variable, Integer> map;
+
+		public Scenario(HashMap<Variable, Integer> map)
+		{
+			this.map = map;	
+			this.variables = new ArrayList<>(map.keySet());
+			Collections.sort(this.variables);
+			this.states = new ArrayList<>(variables.size());
+			for(Variable variable : variables)
+			{
+				states.add(map.get(variable));
+			}
+		}
+		
+		public HashMap<Variable, Integer> getMap() {
+			return map;
+		}
+
+		@Override
+		public int hashCode() {
+			return variables.hashCode() + 17 * states.hashCode();
+		}
+
+		@Override
+		public boolean equals(Object obj) {
+			if(!(obj instanceof Scenario))
+				return false;
+			Scenario otherScenario = (Scenario) obj;
+			return variables.equals(otherScenario.variables) && states.equals(otherScenario.states);
+		}
+		
+		
+		
+	}
+	
 	private Map<Variable, Potential> strategy = null;
 	private boolean isResolved = false;
 	private TablePotential globalUtility = null;
+	private Map<List<Variable>, TablePotential> precomputedUtilities;
+	private Map<Scenario, TablePotential> precomputedProbabilities;
 	
 	public AsymmetricRecursiveEvaluation(ProbNet probNet) throws NotEvaluableNetworkException {
 		super(probNet);
@@ -99,6 +141,8 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 	}
 	
 	private void resolve() {
+		precomputedUtilities = new HashMap<>();
+		precomputedProbabilities = new HashMap<>();
 		AsymmetryGraphNode root = resolve (probNet, probNet, null);
 		globalUtility = root.getExpectedUtility();
 		try {
@@ -305,22 +349,39 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 	    	{
 	    		root = new AsymmetryGraphNode();
 	    		root.setParent(parentNode);
-	    		VariableElimination variableElimination = new VariableElimination(probNet);
-	    		variableElimination.setConditioningVariables(alwaysObservedVariables);
-	    		// TODO build the optimal strategy tree
-	    		//Potential optimalStrategy = buildOptimalStrategyTree(variableElimination, probNet);
-	    		root.setExpectedUtility(variableElimination.getGlobalUtility());
-	    		root.setEvidenceProbability(getEvidenceProbability(originalProbNet, root, alwaysObservedVariables));
+	    		List<Variable> potentialVariables = probNet.getVariables();
+	    		Collections.sort(potentialVariables);
+	    		if(!precomputedUtilities.containsKey(potentialVariables))
+	    		{
+		    		VariableElimination variableElimination = new VariableElimination(probNet);
+		    		variableElimination.setConditioningVariables(alwaysObservedVariables);
+		    		// TODO build the optimal strategy tree
+		    		//Potential optimalStrategy = buildOptimalStrategyTree(variableElimination, probNet);
+		    		root.setExpectedUtility(variableElimination.getGlobalUtility());
+		    		precomputedUtilities.put(potentialVariables, root.getExpectedUtility());
+	    		}else
+	    		{
+	    			root.setExpectedUtility(precomputedUtilities.get(potentialVariables));
+	    		}
+	    		Scenario scenario = new Scenario(getScenarioMap(probNet, parentNode));
+	    		if(!precomputedProbabilities.containsKey(scenario))
+	    		{
+	    			root.setEvidenceProbability(getEvidenceProbability(originalProbNet, root, alwaysObservedVariables, scenario.getMap()));
+	    			precomputedProbabilities.put(scenario, root.getEvidenceProbability());
+	    		}else
+	    		{
+	    			root.setEvidenceProbability(precomputedProbabilities.get(scenario));
+	    		}
 	    	}
     	}catch(Exception e)
     	{
     		e.printStackTrace();
     	}
-    	
+    	//System.out.println(root.toString());
         return root;
     }
     
-    private TablePotential getEvidenceProbability(ProbNet probNet, AsymmetryGraphNode node, List<Variable> alwaysObservedVariables) throws Exception
+    private TablePotential getEvidenceProbability(ProbNet probNet, AsymmetryGraphNode node, List<Variable> alwaysObservedVariables, HashMap<Variable, Integer> scenarioMap) throws Exception
     {
     	List<Variable> potentialVariables = new ArrayList<>(alwaysObservedVariables);
     	TablePotential jointProbability = new TablePotential(potentialVariables, PotentialRole.CONDITIONAL_PROBABILITY);
@@ -331,7 +392,6 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		{
 			parentPotentials.addAll(probNet.getProbNode(alwaysObservedVariable).getPotentials());
 		}
-		HashMap<Variable, Integer> scenarioMap = getScenarioMap(probNet, node.getParent());
 		Set<Variable> unobservedVariables = new HashSet<>();
 		for(Potential potential : parentPotentials)
 		{
@@ -387,7 +447,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 
 	private HashMap<Variable,Integer> getScenarioMap(ProbNet probNet, AsymmetryGraphNode parentNode)
 			throws InvalidStateException, IncompatibleEvidenceException {
-		HashMap<Variable,Integer> scenarioMap = new HashMap<>();
+		HashMap<Variable,Integer> scenarioMap = new LinkedHashMap<>();
 		AsymmetryGraphNode node = parentNode;
 		while(node != null)
 		{
@@ -423,16 +483,6 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 			NonProjectablePotentialException, WrongCriterionException {
 		
     	EvidenceCase decisionEvidence = new EvidenceCase();
-//		decisionEvidence.addFinding(new Finding(decisionNode.getVariable(), state));
-//		for(Node child : decisionNode.getNode().getChildren())
-//		{
-//			ProbNode childNode = (ProbNode)child.getObject();
-//			if(childNode.getNodeType()!= NodeType.DECISION)
-//			{
-//				List<TablePotential> projectedPotentials = childNode.getPotentials().get(0).tableProject(decisionEvidence, null);
-//				childNode.setPotential(projectedPotentials.get(0));
-//			}
-//		}
     	ProbNet probNet = decisionNode.getProbNet();
 		decisionEvidence.addFinding(new Finding(decisionNode.getVariable(), state));
 		for(Potential potential : probNet.getPotentials(decisionNode.getVariable()))
@@ -447,20 +497,23 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		List<ProbNode> decisionNodes = ProbNetOperations.getParentlessDecisions(probNet);
 		// Check if the nodes revealed by a decision node are the subset of another
 		// In that case we don't need to consider them as valid orders
-		Map<ProbNode, Set<ProbNode>> revealedNodes = new HashMap<>();
+		List<List<ProbNode>> revealedNodes = new ArrayList<>();
 		for (ProbNode node : decisionNodes) {
-			revealedNodes.put(node, new HashSet<ProbNode>());
+			List<ProbNode> revealedByDecision = new ArrayList<>();
 			for (Link link : node.getNode().getLinks()) {
 				if (link.getNode1().getObject().equals(node) && link.hasRevealingConditions()) {
-					revealedNodes.get(node).add((ProbNode) link.getNode2().getObject());
+					revealedByDecision.add((ProbNode) link.getNode2().getObject());
 				}
 			}
+			revealedNodes.add(revealedByDecision);
 		}
 		List<ProbNode> dominatedDecisions = new ArrayList<>();
-		for (ProbNode nodeA : decisionNodes) {
-			for (ProbNode nodeB : decisionNodes) {
+		for (int i=0; i<decisionNodes.size(); ++i) {
+			ProbNode nodeA = decisionNodes.get(i);
+			for (int j=0; j<decisionNodes.size(); ++j) {
+				ProbNode nodeB = decisionNodes.get(j);
 				if (nodeA != nodeB
-						&& revealedNodes.get(nodeA).containsAll(revealedNodes.get(nodeB)))
+						&& revealedNodes.get(i).containsAll(revealedNodes.get(j)))
 					dominatedDecisions.add(nodeB);
 			}
 		}
