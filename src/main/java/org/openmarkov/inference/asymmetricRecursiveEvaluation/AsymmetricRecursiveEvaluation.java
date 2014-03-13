@@ -82,11 +82,23 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		
 	}
 	
+	private class PartialResult
+	{
+		public TablePotential utilityPotential;
+		public TablePotential probabilityPotential;
+		
+		public PartialResult(TablePotential utilityPotential, TablePotential probabilityPotential) {
+			super();
+			this.utilityPotential = utilityPotential;
+			this.probabilityPotential = probabilityPotential;
+		}
+		
+	}
+	
 	private Map<Variable, Potential> strategy = null;
 	private boolean isResolved = false;
 	private TablePotential globalUtility = null;
-	private Map<Scenario, TablePotential> utilityCache;
-	private Map<Scenario, TablePotential> probabilityCache;
+	private Map<Scenario, PartialResult> cache;
 	private Map<List<Variable>, ProbNet> networkCache;
 	
 	public AsymmetricRecursiveEvaluation(ProbNet probNet) throws NotEvaluableNetworkException {
@@ -140,8 +152,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 	}
 	
 	private void resolve() {
-		utilityCache = new HashMap<>();
-		probabilityCache = new HashMap<>();
+		cache = new HashMap<>();
 		networkCache = new HashMap<>();
 		AsymmetryGraphNode root = resolve (probNet, probNet, null);
 		globalUtility = root.getExpectedUtility();
@@ -175,8 +186,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
     	try
     	{
 			Scenario scenario = new Scenario(getScenarioMap(probNet, parentNode));
-			TablePotential expectedUtility = null;
-			if(!utilityCache.containsKey(scenario))
+			if(!cache.containsKey(scenario))
 			{
 
 				List<ProbNode> alwaysObservedNodes = ProbNetOperations.getAlwaysObservedVariables (probNet);
@@ -226,7 +236,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		    						revealedNodes.remove(nextProbNet.getProbNode(alwaysObservedVariable));
 		    				}						
 							AsymmetryGraphNode node = resolve(nextProbNet, originalProbNet, root);
-							expectedUtility = node.getExpectedUtility();
+							TablePotential expectedUtility = node.getExpectedUtility();
 							TablePotential evidenceProbability = node.getEvidenceProbability();
 							for(ProbNode revealedNode : revealedNodes)
 							{
@@ -272,7 +282,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 						// Join all states into single utility potential 
 						List<Variable> potentialVariables = resolvedStates.get(0).getExpectedUtility().getVariables();
 						potentialVariables.add(asymmetricObservedVariable);
-						expectedUtility = new TablePotential(potentialVariables, PotentialRole.UTILITY);
+						TablePotential expectedUtility = new TablePotential(potentialVariables, PotentialRole.UTILITY);
 						for(int i=0; i<resolvedStates.size(); ++i)
 						{
 							TablePotential newExpectedUtility = resolvedStates.get(i).getExpectedUtility();
@@ -315,7 +325,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 			    						revealedNodes.remove(decisionlessProbNet.getProbNode(alwaysObservedVariable));
 			    				}
 		    					AsymmetryGraphNode node = resolve(decisionlessProbNet, originalProbNet, root);
-		    					expectedUtility = node.getExpectedUtility();
+		    					TablePotential expectedUtility = node.getExpectedUtility();
 								TablePotential evidenceJointProbability = node.getEvidenceProbability();
 		    					for(ProbNode revealedNode : revealedNodes)
 		    					{
@@ -359,7 +369,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		    					resolvedStates.add(node);    				
 		    				}
 	    					// Join by maximization
-		    				expectedUtility = resolvedStates.get(0).getExpectedUtility();
+		    				TablePotential expectedUtility = resolvedStates.get(0).getExpectedUtility();
 		    				for(int i=1; i<resolvedStates.size(); ++i)
 		    				{
 		    					TablePotential newExpectedUtility = resolvedStates.get(i).getExpectedUtility();
@@ -369,7 +379,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		    				resolvedDecisions.add(expectedUtility);
 		    			}
 		    			//  Join by maximization
-						expectedUtility = resolvedDecisions.get(0);
+						TablePotential expectedUtility = resolvedDecisions.get(0);
 						for(int i=1; i<resolvedDecisions.size(); ++i)
 						{
 							TablePotential newExpectedUtility = resolvedDecisions.get(i);
@@ -389,22 +399,14 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		    		root.setExpectedUtility(variableElimination.getGlobalUtility());
 	    			root.setEvidenceProbability(getEvidenceProbability(originalProbNet, root, alwaysObservedVariables, scenario.getMap()));
 		    	}
-				utilityCache.put(scenario, root.getExpectedUtility());
-				probabilityCache.put(scenario, root.getEvidenceProbability());
+				cache.put(scenario, new PartialResult(root.getExpectedUtility(), root.getEvidenceProbability()));
 			}else
 			{
 				root = new AsymmetryGraphNode();
 	    		root.setParent(parentNode);
-				expectedUtility = utilityCache.get(scenario);
-				root.setExpectedUtility(expectedUtility);
-				if(probabilityCache.containsKey(scenario))
-				{
-					List<ProbNode> alwaysObservedNodes = ProbNetOperations.getAlwaysObservedVariables (probNet);
-					List<Variable> alwaysObservedVariables = ProbNet.getVariables(alwaysObservedNodes);
-	    			root.setEvidenceProbability(getEvidenceProbability(originalProbNet, root, alwaysObservedVariables, scenario.getMap()));
-	    			probabilityCache.put(scenario, root.getEvidenceProbability());
-				}
-    			root.setEvidenceProbability(probabilityCache.get(scenario));
+	    		PartialResult partialResult = cache.get(scenario);
+				root.setExpectedUtility(partialResult.utilityPotential);
+    			root.setEvidenceProbability(partialResult.probabilityPotential);
 			}
 
     	}catch(Exception e)
