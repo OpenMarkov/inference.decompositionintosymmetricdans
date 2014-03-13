@@ -40,11 +40,21 @@ public class AsymmetricRecursiveEvaluationTest {
 	public void testReactorDAN() throws NodeNotFoundException, IncompatibleEvidenceException,
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
-		ProbNet diabetesDAN = NetsFactory.buildReactorDAN();
-		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(diabetesDAN);
+		ProbNet reactorDAN = NetsFactory.buildReactorDAN();
+		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(reactorDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
 		Assert.assertEquals(10.0627, globalUtility.values[0], 0.0001);
 	}	
+	
+	@Test
+	public void testWooerDAN() throws NodeNotFoundException, IncompatibleEvidenceException,
+			UnexpectedInferenceException, NotEvaluableNetworkException {
+
+		ProbNet wooerDAN = NetsFactory.buildWooerDAN();
+		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(wooerDAN);
+		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
+		Assert.assertEquals(6.58, globalUtility.values[0], 0.0001);
+	}		
 	
 	@Test
 	public void testNtests() throws NodeNotFoundException, IncompatibleEvidenceException,
@@ -53,5 +63,14 @@ public class AsymmetricRecursiveEvaluationTest {
 		ProbNet nTestsDAN = NetsFactory.buildNTestsDAN(7);
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(nTestsDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
-	}	
+	}
+
+	@Test
+	public void testTwoPhasesOfTests() throws NodeNotFoundException, IncompatibleEvidenceException,
+	UnexpectedInferenceException, NotEvaluableNetworkException {
+		ProbNet twoPhasesOfTestsDAN = NetsFactory.buildTwoPhasesOfTestsDAN(2);
+		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(twoPhasesOfTestsDAN);
+		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
+
+	}
 }
