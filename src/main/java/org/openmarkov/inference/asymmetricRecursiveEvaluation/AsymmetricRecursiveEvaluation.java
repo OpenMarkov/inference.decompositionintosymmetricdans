@@ -697,7 +697,9 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
                     	// Remove variables with a single state
                     	State remainingState = nonRestrictedStates.get (0);
                     	projectPotentials(destinationNode, remainingState);
-                        applyRestrictionsAndReveal(probNet, destinationNode, remainingState);
+                    	// Apply restrictions and reveal
+                        List<ProbNode> additionalRevealedVariables = applyRestrictionsAndReveal(probNet, destinationNode, remainingState);
+                        revealedVariables.addAll(additionalRevealedVariables);
                         probNet.removeProbNode (destinationNode);
                     }else if(nonRestrictedStates.size () < destinationNode.getVariable ().getStates ().length)
                     {
