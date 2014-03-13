@@ -85,7 +85,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 	private Map<Variable, Potential> strategy = null;
 	private boolean isResolved = false;
 	private TablePotential globalUtility = null;
-	private Map<List<Variable>, TablePotential> utilityCache;
+	private Map<Scenario, TablePotential> utilityCache;
 	private Map<Scenario, TablePotential> probabilityCache;
 	private Map<List<Variable>, ProbNet> networkCache;
 	
@@ -174,234 +174,239 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
     	AsymmetryGraphNode root = null;
     	try
     	{
-    		List<ProbNode> alwaysObservedNodes = ProbNetOperations.getAlwaysObservedVariables (probNet);
-			List<Variable> alwaysObservedVariables = ProbNet.getVariables(alwaysObservedNodes);
+			Scenario scenario = new Scenario(getScenarioMap(probNet, parentNode));
+			TablePotential expectedUtility = null;
+			if(!utilityCache.containsKey(scenario))
+			{
 
-			if(ProbNetOperations.hasStructuralAsymmetry(probNet) || ProbNetOperations.hasOrderAsymmetry(probNet))
-	    	{
-	    		List<ProbNode> asymmetricObservedNodes = getAsymmetricObservableNodes(alwaysObservedNodes);
-	    		if(!asymmetricObservedNodes.isEmpty())
-	    		{
-	    			// Calculate optimal tree for all values of the observed node, join them multiplying probability?
-	    			List<AsymmetryGraphNode> resolvedStates = new ArrayList<>();
-	    			Variable asymmetricObservedVariable = asymmetricObservedNodes.get(0).getVariable();
-	    			List<Variable> evidenceVariables = new ArrayList<>();
-	    			evidenceVariables.add(asymmetricObservedVariable);
-	    			for(Variable variable : alwaysObservedVariables)
-	    			{
-	    				if(!evidenceVariables.contains(variable))
-	    					evidenceVariables.add(variable);
-	    			}
-					TablePotential newEvidenceProbability = new TablePotential(evidenceVariables, PotentialRole.JOINT_PROBABILITY);
-					for(int i=0; i< asymmetricObservedVariable.getNumStates() ; ++i)
-					{
-						State state = asymmetricObservedVariable.getStates()[i];
-						root = new AsymmetryGraphNode(asymmetricObservedVariable, i);
-						root.setParent(parentNode);
-						
-	    				List<Variable> remainingVariablesAfterBranching = getRemainingVariablesAfterBranching(probNet, asymmetricObservedNodes.get(0), state);
-	    				Collections.sort(remainingVariablesAfterBranching);
-	    				ProbNet nextProbNet = null;
-	    				List<ProbNode> revealedNodes = null;
-	    				if(!networkCache.containsKey(remainingVariablesAfterBranching))
-	    				{
-	    					nextProbNet = probNet.copy();
-	    					ProbNode asymmetricObservedNode =  nextProbNet.getProbNode(asymmetricObservedVariable);
-	    					// Project potentials depending on decision to this particular state
-	    					projectPotentials(asymmetricObservedNode, state);
-	    					// 	Reveal, apply restrictions and prune model
-	    					revealedNodes = applyRestrictionsAndReveal(nextProbNet, asymmetricObservedNode, state);
-	    					nextProbNet.removeProbNode(asymmetricObservedNode);
-	    					networkCache.put(remainingVariablesAfterBranching, nextProbNet);
-	    				}else
-	    				{
-	    					nextProbNet = networkCache.get(remainingVariablesAfterBranching);
-	    					revealedNodes = ProbNetOperations.getAlwaysObservedVariables(nextProbNet);
-	    					for(Variable alwaysObservedVariable : alwaysObservedVariables)
-	    						revealedNodes.remove(nextProbNet.getProbNode(alwaysObservedVariable));
-	    				}						
-						AsymmetryGraphNode node = resolve(nextProbNet, originalProbNet, root);
-						TablePotential expectedUtility = node.getExpectedUtility();
-						TablePotential evidenceProbability = node.getEvidenceProbability();
-						for(ProbNode revealedNode : revealedNodes)
+				List<ProbNode> alwaysObservedNodes = ProbNetOperations.getAlwaysObservedVariables (probNet);
+				List<Variable> alwaysObservedVariables = ProbNet.getVariables(alwaysObservedNodes);
+
+				if(ProbNetOperations.hasStructuralAsymmetry(probNet) || ProbNetOperations.hasOrderAsymmetry(probNet))
+		    	{
+		    		List<ProbNode> asymmetricObservedNodes = getAsymmetricObservableNodes(alwaysObservedNodes);
+		    		if(!asymmetricObservedNodes.isEmpty())
+		    		{
+		    			// Calculate optimal tree for all values of the observed node, join them multiplying probability?
+		    			List<AsymmetryGraphNode> resolvedStates = new ArrayList<>();
+		    			Variable asymmetricObservedVariable = asymmetricObservedNodes.get(0).getVariable();
+		    			List<Variable> evidenceVariables = new ArrayList<>();
+		    			evidenceVariables.add(asymmetricObservedVariable);
+		    			for(Variable variable : alwaysObservedVariables)
+		    			{
+		    				if(!evidenceVariables.contains(variable))
+		    					evidenceVariables.add(variable);
+		    			}
+						TablePotential newEvidenceProbability = new TablePotential(evidenceVariables, PotentialRole.JOINT_PROBABILITY);
+						for(int i=0; i< asymmetricObservedVariable.getNumStates() ; ++i)
 						{
-							Variable revealedVariable = revealedNode.getVariable();
-							List<TablePotential> potentials = new ArrayList<>();
-							//TablePotential marginalProbability = getMarginalProbability(revealedVariable, originalProbNet, root, alwaysObservedVariables);
-							List<Variable> potentialVariables = evidenceProbability.getVariables();
-							int index = potentialVariables.indexOf(revealedVariable);
-							if(index != -1)
-							{
-								potentialVariables.set(index, potentialVariables.get(0));
-								potentialVariables.set(0, revealedVariable);
-								TablePotential conditionalProbability = DiscretePotentialOperations.reorder(evidenceProbability, potentialVariables);
-								DiscretePotentialOperations.normalize(conditionalProbability);
-								potentials.add(conditionalProbability);
-								potentials.add(expectedUtility);
-	    						expectedUtility = DiscretePotentialOperations.multiplyAndMarginalize(potentials, revealedVariable);
-	    						evidenceProbability = DiscretePotentialOperations.marginalize(evidenceProbability, revealedVariable);
-							}
+							State state = asymmetricObservedVariable.getStates()[i];
+							root = new AsymmetryGraphNode(asymmetricObservedVariable, i);
+							root.setParent(parentNode);
 							
-							// Eliminate unobserved variables from utility
-							Set<Variable> variablesToEliminate = new HashSet<>(expectedUtility.getVariables());
-							variablesToEliminate.removeAll(alwaysObservedVariables);
-							while(!variablesToEliminate.isEmpty())
-							{
-								Variable variableToEliminate = variablesToEliminate.iterator().next();
-								Potential potential = probNet.getProbNode(variableToEliminate).getPotentials().get(0);
-								variablesToEliminate.addAll(potential.getVariables());
-								variablesToEliminate.remove(variableToEliminate);
-								List<TablePotential> projectedPotentials = potential.tableProject(new EvidenceCase(), null);
-								TablePotential probability = DiscretePotentialOperations.multiplyAndMarginalize(projectedPotentials, variableToEliminate);
-								projectedPotentials.add(expectedUtility);
-								expectedUtility = DiscretePotentialOperations.multiplyAndMarginalize(projectedPotentials, variableToEliminate);
-								expectedUtility = DiscretePotentialOperations.divide(expectedUtility, probability);
-							}
-						}
-						for(int j = 0; j<evidenceProbability.values.length;++j)
-							newEvidenceProbability.values[i+j*asymmetricObservedVariable.getNumStates()]=evidenceProbability.values[j];
-						node.setExpectedUtility(expectedUtility);
-						resolvedStates.add(node);
-					}
-					root.setEvidenceProbability(newEvidenceProbability);
-					// Join all states into single utility potential 
-					List<Variable> potentialVariables = resolvedStates.get(0).getExpectedUtility().getVariables();
-					potentialVariables.add(asymmetricObservedVariable);
-					TablePotential expectedUtility = new TablePotential(potentialVariables, PotentialRole.UTILITY);
-					for(int i=0; i<resolvedStates.size(); ++i)
-					{
-						TablePotential newExpectedUtility = resolvedStates.get(i).getExpectedUtility();
-						for(int j=0; j<newExpectedUtility.values.length;++j)
-							expectedUtility.values[i] = newExpectedUtility.values[j];
-					}
-					root.setExpectedUtility(expectedUtility);
-	    		}else
-	    		{
-	    			List<ProbNode> nextDecisions = getNextDecisions(probNet);
-	    			List<TablePotential> resolvedDecisions = new ArrayList<>();
-	    			for(ProbNode nextDecision : nextDecisions)
-	    			{
-	        			List<AsymmetryGraphNode> resolvedStates = new ArrayList<>();
-	        			Variable decisionVariable = nextDecision.getVariable();
-    					for(int i=0; i< decisionVariable.getNumStates() ; ++i)
-						{
-							State state = decisionVariable.getStates()[i];
-		    				root = new AsymmetryGraphNode(decisionVariable, i);
-		    				root.setParent(parentNode);
-		    				List<Variable> remainingVariablesAfterBranching = getRemainingVariablesAfterBranching(probNet, nextDecision, state);
+		    				List<Variable> remainingVariablesAfterBranching = getRemainingVariablesAfterBranching(probNet, asymmetricObservedNodes.get(0), state);
 		    				Collections.sort(remainingVariablesAfterBranching);
-		    				ProbNet decisionlessProbNet = null;
+		    				ProbNet nextProbNet = null;
 		    				List<ProbNode> revealedNodes = null;
 		    				if(!networkCache.containsKey(remainingVariablesAfterBranching))
 		    				{
-		    					decisionlessProbNet = probNet.copy();
-		    					ProbNode decisionNode =  decisionlessProbNet.getProbNode(decisionVariable);
+		    					nextProbNet = probNet.copy();
+		    					ProbNode asymmetricObservedNode =  nextProbNet.getProbNode(asymmetricObservedVariable);
 		    					// Project potentials depending on decision to this particular state
-		    					projectPotentials(decisionNode, state);
+		    					projectPotentials(asymmetricObservedNode, state);
 		    					// 	Reveal, apply restrictions and prune model
-		    					revealedNodes = applyRestrictionsAndReveal(decisionlessProbNet, decisionNode, state);
-		    					decisionlessProbNet.removeProbNode(decisionNode);
-		    					networkCache.put(remainingVariablesAfterBranching, decisionlessProbNet);
+		    					revealedNodes = applyRestrictionsAndReveal(nextProbNet, asymmetricObservedNode, state);
+		    					nextProbNet.removeProbNode(asymmetricObservedNode);
+		    					networkCache.put(remainingVariablesAfterBranching, nextProbNet);
 		    				}else
 		    				{
-		    					decisionlessProbNet = networkCache.get(remainingVariablesAfterBranching);
-		    					revealedNodes = ProbNetOperations.getAlwaysObservedVariables(decisionlessProbNet);
+		    					nextProbNet = networkCache.get(remainingVariablesAfterBranching);
+		    					revealedNodes = ProbNetOperations.getAlwaysObservedVariables(nextProbNet);
 		    					for(Variable alwaysObservedVariable : alwaysObservedVariables)
-		    						revealedNodes.remove(decisionlessProbNet.getProbNode(alwaysObservedVariable));
-		    				}
-	    					AsymmetryGraphNode node = resolve(decisionlessProbNet, originalProbNet, root);
-	    					TablePotential expectedUtility = node.getExpectedUtility();
-							TablePotential evidenceJointProbability = node.getEvidenceProbability();
-	    					for(ProbNode revealedNode : revealedNodes)
-	    					{
-	    						Variable revealedVariable = revealedNode.getVariable();
+		    						revealedNodes.remove(nextProbNet.getProbNode(alwaysObservedVariable));
+		    				}						
+							AsymmetryGraphNode node = resolve(nextProbNet, originalProbNet, root);
+							expectedUtility = node.getExpectedUtility();
+							TablePotential evidenceProbability = node.getEvidenceProbability();
+							for(ProbNode revealedNode : revealedNodes)
+							{
+								Variable revealedVariable = revealedNode.getVariable();
 								List<TablePotential> potentials = new ArrayList<>();
 								//TablePotential marginalProbability = getMarginalProbability(revealedVariable, originalProbNet, root, alwaysObservedVariables);
-								List<Variable> potentialVariables = evidenceJointProbability.getVariables();
+								List<Variable> potentialVariables = evidenceProbability.getVariables();
 								int index = potentialVariables.indexOf(revealedVariable);
-								if(index!=-1)
+								if(index != -1)
 								{
 									potentialVariables.set(index, potentialVariables.get(0));
 									potentialVariables.set(0, revealedVariable);
-									TablePotential conditionalProbability = DiscretePotentialOperations.reorder(evidenceJointProbability, potentialVariables);
+									TablePotential conditionalProbability = DiscretePotentialOperations.reorder(evidenceProbability, potentialVariables);
 									DiscretePotentialOperations.normalize(conditionalProbability);
 									potentials.add(conditionalProbability);
 									potentials.add(expectedUtility);
 		    						expectedUtility = DiscretePotentialOperations.multiplyAndMarginalize(potentials, revealedVariable);
-		    						evidenceJointProbability = DiscretePotentialOperations.marginalize(evidenceJointProbability, revealedVariable);
+		    						evidenceProbability = DiscretePotentialOperations.marginalize(evidenceProbability, revealedVariable);
 								}
-	    						//expectedUtility = DiscretePotentialOperations.divide(expectedUtility, marginalProbability);
-	    					}
-							root.setEvidenceProbability(evidenceJointProbability);
-	    					// Make sure always observed variables are in all potentials
-    						if(!expectedUtility.getVariables().containsAll(alwaysObservedVariables))
-    						{
-    							List<Variable> variables = expectedUtility.getVariables();
-    							for(Variable alwaysObservedVariable : alwaysObservedVariables)
-    								if(!variables.contains(alwaysObservedVariable))
-    									variables.add(alwaysObservedVariable);
-    							
-    							double[] originalValues = expectedUtility.values; 
-    							expectedUtility = new TablePotential(variables, expectedUtility.getPotentialRole());
-    							int ind=0;
-    							while(ind<expectedUtility.values.length)
-    							{
-    								for(int j=0; j<originalValues.length;++j)
-    									expectedUtility.values[ind++] = originalValues[j];
-    							}
-    						}	    					
-	    					node.setExpectedUtility(expectedUtility);
-	    					resolvedStates.add(node);    				
-	    				}
-    					// Join by maximization
-	    				TablePotential expectedUtility = resolvedStates.get(0).getExpectedUtility();
-	    				for(int i=1; i<resolvedStates.size(); ++i)
-	    				{
-	    					TablePotential newExpectedUtility = resolvedStates.get(i).getExpectedUtility();
-	    					for(int j=0; j<expectedUtility.values.length;++j)
-	    						expectedUtility.values[j] = newExpectedUtility.values[j] > expectedUtility.values[j]? newExpectedUtility.values[j] : expectedUtility.values[j];
-	    				}
-	    				resolvedDecisions.add(expectedUtility);
-	    			}
-	    			//  Join by maximization
-					TablePotential expectedUtility = resolvedDecisions.get(0);
-					for(int i=1; i<resolvedDecisions.size(); ++i)
-					{
-						TablePotential newExpectedUtility = resolvedDecisions.get(i);
-						for(int j=0; j<expectedUtility.values.length;++j)
-							expectedUtility.values[j] = newExpectedUtility.values[j] > expectedUtility.values[j]? newExpectedUtility.values[j] : expectedUtility.values[j];
-					}
-					root.setExpectedUtility(expectedUtility);
-	    		}
-	    		
-	    	}else
-	    	{
-	    		root = new AsymmetryGraphNode();
-	    		root.setParent(parentNode);
-	    		List<Variable> potentialVariables = probNet.getVariables();
-	    		Collections.sort(potentialVariables);
-	    		if(!utilityCache.containsKey(potentialVariables))
-	    		{
+								
+								// Eliminate unobserved variables from utility
+								Set<Variable> variablesToEliminate = new HashSet<>(expectedUtility.getVariables());
+								variablesToEliminate.removeAll(alwaysObservedVariables);
+								while(!variablesToEliminate.isEmpty())
+								{
+									Variable variableToEliminate = variablesToEliminate.iterator().next();
+									Potential potential = probNet.getProbNode(variableToEliminate).getPotentials().get(0);
+									variablesToEliminate.addAll(potential.getVariables());
+									variablesToEliminate.remove(variableToEliminate);
+									List<TablePotential> projectedPotentials = potential.tableProject(new EvidenceCase(), null);
+									TablePotential probability = DiscretePotentialOperations.multiplyAndMarginalize(projectedPotentials, variableToEliminate);
+									projectedPotentials.add(expectedUtility);
+									expectedUtility = DiscretePotentialOperations.multiplyAndMarginalize(projectedPotentials, variableToEliminate);
+									expectedUtility = DiscretePotentialOperations.divide(expectedUtility, probability);
+								}
+							}
+							for(int j = 0; j<evidenceProbability.values.length;++j)
+								newEvidenceProbability.values[i+j*asymmetricObservedVariable.getNumStates()]=evidenceProbability.values[j];
+							node.setExpectedUtility(expectedUtility);
+							resolvedStates.add(node);
+						}
+						root.setEvidenceProbability(newEvidenceProbability);
+						// Join all states into single utility potential 
+						List<Variable> potentialVariables = resolvedStates.get(0).getExpectedUtility().getVariables();
+						potentialVariables.add(asymmetricObservedVariable);
+						expectedUtility = new TablePotential(potentialVariables, PotentialRole.UTILITY);
+						for(int i=0; i<resolvedStates.size(); ++i)
+						{
+							TablePotential newExpectedUtility = resolvedStates.get(i).getExpectedUtility();
+							for(int j=0; j<newExpectedUtility.values.length;++j)
+								expectedUtility.values[i] = newExpectedUtility.values[j];
+						}
+						root.setExpectedUtility(expectedUtility);
+		    		}else
+		    		{
+		    			List<ProbNode> nextDecisions = getNextDecisions(probNet);
+		    			List<TablePotential> resolvedDecisions = new ArrayList<>();
+		    			for(ProbNode nextDecision : nextDecisions)
+		    			{
+		        			List<AsymmetryGraphNode> resolvedStates = new ArrayList<>();
+		        			Variable decisionVariable = nextDecision.getVariable();
+	    					for(int i=0; i< decisionVariable.getNumStates() ; ++i)
+							{
+								State state = decisionVariable.getStates()[i];
+			    				root = new AsymmetryGraphNode(decisionVariable, i);
+			    				root.setParent(parentNode);
+			    				List<Variable> remainingVariablesAfterBranching = getRemainingVariablesAfterBranching(probNet, nextDecision, state);
+			    				Collections.sort(remainingVariablesAfterBranching);
+			    				ProbNet decisionlessProbNet = null;
+			    				List<ProbNode> revealedNodes = null;
+			    				if(!networkCache.containsKey(remainingVariablesAfterBranching))
+			    				{
+			    					decisionlessProbNet = probNet.copy();
+			    					ProbNode decisionNode =  decisionlessProbNet.getProbNode(decisionVariable);
+			    					// Project potentials depending on decision to this particular state
+			    					projectPotentials(decisionNode, state);
+			    					// 	Reveal, apply restrictions and prune model
+			    					revealedNodes = applyRestrictionsAndReveal(decisionlessProbNet, decisionNode, state);
+			    					decisionlessProbNet.removeProbNode(decisionNode);
+			    					networkCache.put(remainingVariablesAfterBranching, decisionlessProbNet);
+			    				}else
+			    				{
+			    					decisionlessProbNet = networkCache.get(remainingVariablesAfterBranching);
+			    					revealedNodes = ProbNetOperations.getAlwaysObservedVariables(decisionlessProbNet);
+			    					for(Variable alwaysObservedVariable : alwaysObservedVariables)
+			    						revealedNodes.remove(decisionlessProbNet.getProbNode(alwaysObservedVariable));
+			    				}
+		    					AsymmetryGraphNode node = resolve(decisionlessProbNet, originalProbNet, root);
+		    					expectedUtility = node.getExpectedUtility();
+								TablePotential evidenceJointProbability = node.getEvidenceProbability();
+		    					for(ProbNode revealedNode : revealedNodes)
+		    					{
+		    						Variable revealedVariable = revealedNode.getVariable();
+									List<TablePotential> potentials = new ArrayList<>();
+									//TablePotential marginalProbability = getMarginalProbability(revealedVariable, originalProbNet, root, alwaysObservedVariables);
+									List<Variable> potentialVariables = evidenceJointProbability.getVariables();
+									int index = potentialVariables.indexOf(revealedVariable);
+									if(index!=-1)
+									{
+										potentialVariables.set(index, potentialVariables.get(0));
+										potentialVariables.set(0, revealedVariable);
+										TablePotential conditionalProbability = DiscretePotentialOperations.reorder(evidenceJointProbability, potentialVariables);
+										DiscretePotentialOperations.normalize(conditionalProbability);
+										potentials.add(conditionalProbability);
+										potentials.add(expectedUtility);
+			    						expectedUtility = DiscretePotentialOperations.multiplyAndMarginalize(potentials, revealedVariable);
+			    						evidenceJointProbability = DiscretePotentialOperations.marginalize(evidenceJointProbability, revealedVariable);
+									}
+		    						//expectedUtility = DiscretePotentialOperations.divide(expectedUtility, marginalProbability);
+		    					}
+								root.setEvidenceProbability(evidenceJointProbability);
+		    					// Make sure always observed variables are in all potentials
+	    						if(!expectedUtility.getVariables().containsAll(alwaysObservedVariables))
+	    						{
+	    							List<Variable> potentialVariables = expectedUtility.getVariables();
+	    							for(Variable alwaysObservedVariable : alwaysObservedVariables)
+	    								if(!potentialVariables.contains(alwaysObservedVariable))
+	    									potentialVariables.add(alwaysObservedVariable);
+	    							
+	    							double[] originalValues = expectedUtility.values; 
+	    							expectedUtility = new TablePotential(potentialVariables, expectedUtility.getPotentialRole());
+	    							int ind=0;
+	    							while(ind<expectedUtility.values.length)
+	    							{
+	    								for(int j=0; j<originalValues.length;++j)
+	    									expectedUtility.values[ind++] = originalValues[j];
+	    							}
+	    						}	    					
+		    					node.setExpectedUtility(expectedUtility);
+		    					resolvedStates.add(node);    				
+		    				}
+	    					// Join by maximization
+		    				expectedUtility = resolvedStates.get(0).getExpectedUtility();
+		    				for(int i=1; i<resolvedStates.size(); ++i)
+		    				{
+		    					TablePotential newExpectedUtility = resolvedStates.get(i).getExpectedUtility();
+		    					for(int j=0; j<expectedUtility.values.length;++j)
+		    						expectedUtility.values[j] = newExpectedUtility.values[j] > expectedUtility.values[j]? newExpectedUtility.values[j] : expectedUtility.values[j];
+		    				}
+		    				resolvedDecisions.add(expectedUtility);
+		    			}
+		    			//  Join by maximization
+						expectedUtility = resolvedDecisions.get(0);
+						for(int i=1; i<resolvedDecisions.size(); ++i)
+						{
+							TablePotential newExpectedUtility = resolvedDecisions.get(i);
+							for(int j=0; j<expectedUtility.values.length;++j)
+								expectedUtility.values[j] = newExpectedUtility.values[j] > expectedUtility.values[j]? newExpectedUtility.values[j] : expectedUtility.values[j];
+						}
+						root.setExpectedUtility(expectedUtility);
+		    		}
+		    	}else
+		    	{
+		    		root = new AsymmetryGraphNode();
+		    		root.setParent(parentNode);
 		    		VariableElimination variableElimination = new VariableElimination(probNet);
 		    		variableElimination.setConditioningVariables(alwaysObservedVariables);
 		    		// TODO build the optimal strategy tree
 		    		//Potential optimalStrategy = buildOptimalStrategyTree(variableElimination, probNet);
 		    		root.setExpectedUtility(variableElimination.getGlobalUtility());
-		    		utilityCache.put(potentialVariables, root.getExpectedUtility());
-	    		}else
-	    		{
-	    			root.setExpectedUtility(utilityCache.get(potentialVariables));
-	    		}
-	    		Scenario scenario = new Scenario(getScenarioMap(probNet, parentNode));
-	    		if(!probabilityCache.containsKey(scenario))
-	    		{
+	    			root.setEvidenceProbability(getEvidenceProbability(originalProbNet, root, alwaysObservedVariables, scenario.getMap()));
+		    	}
+				utilityCache.put(scenario, root.getExpectedUtility());
+				probabilityCache.put(scenario, root.getEvidenceProbability());
+			}else
+			{
+				root = new AsymmetryGraphNode();
+	    		root.setParent(parentNode);
+				expectedUtility = utilityCache.get(scenario);
+				root.setExpectedUtility(expectedUtility);
+				if(probabilityCache.containsKey(scenario))
+				{
+					List<ProbNode> alwaysObservedNodes = ProbNetOperations.getAlwaysObservedVariables (probNet);
+					List<Variable> alwaysObservedVariables = ProbNet.getVariables(alwaysObservedNodes);
 	    			root.setEvidenceProbability(getEvidenceProbability(originalProbNet, root, alwaysObservedVariables, scenario.getMap()));
 	    			probabilityCache.put(scenario, root.getEvidenceProbability());
-	    		}else
-	    		{
-	    			root.setEvidenceProbability(probabilityCache.get(scenario));
-	    		}
-	    	}
+				}
+    			root.setEvidenceProbability(probabilityCache.get(scenario));
+			}
+
     	}catch(Exception e)
     	{
     		e.printStackTrace();
@@ -517,8 +522,6 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		for(Potential potential : probNet.getPotentials(decisionNode.getVariable()))
 		{
 			List<TablePotential> projectedPotentials = potential.tableProject(decisionEvidence, null);
-			if(probNet.getProbNode(potential.getConditionedVariable()) == null)
-				System.out.println("WTF");
 			probNet.getProbNode(potential.getConditionedVariable()).setPotential(projectedPotentials.get(0));
 		}    	
     }
