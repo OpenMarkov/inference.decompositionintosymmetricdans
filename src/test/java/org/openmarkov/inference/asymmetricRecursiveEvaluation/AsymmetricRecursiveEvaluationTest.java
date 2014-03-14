@@ -53,7 +53,7 @@ public class AsymmetricRecursiveEvaluationTest {
 		ProbNet wooerDAN = NetsFactory.buildWooerDAN();
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(wooerDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
-		Assert.assertEquals(6.58, globalUtility.values[0], 0.0001);
+		Assert.assertEquals(7.73, globalUtility.values[0], 0.0001);
 	}		
 	
 	@Test
