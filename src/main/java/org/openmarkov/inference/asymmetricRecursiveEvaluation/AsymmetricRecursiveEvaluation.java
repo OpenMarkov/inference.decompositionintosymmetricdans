@@ -202,6 +202,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 						for(int i=0; i< asymmetricObservedVariable.getNumStates() ; ++i)
 						{
 							State state = asymmetricObservedVariable.getStates()[i];
+							//System.out.println(asymmetricObservedVariable.getName() + "=" + state.getName());
 							root = new AsymmetryGraphNode(asymmetricObservedVariable, i);
 							root.setParent(parentNode);
 		    				ProbNet nextProbNet = probNet.copy();
@@ -251,6 +252,9 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 							}
 							for(int j = 0; j<evidenceProbability.values.length;++j)
 								newEvidenceProbability.values[i+j*asymmetricObservedVariable.getNumStates()]=evidenceProbability.values[j];
+							List<Variable> variables = expectedUtility.getVariables();
+							Collections.sort(variables);
+							expectedUtility = DiscretePotentialOperations.reorder(expectedUtility, variables);
 							node.setExpectedUtility(expectedUtility);
 							resolvedStates.add(node);
 						}
@@ -265,6 +269,9 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 							for(int j=0; j<newExpectedUtility.values.length;++j)
 								expectedUtility.values[i] = newExpectedUtility.values[j];
 						}
+						List<Variable> variables = expectedUtility.getVariables();
+						Collections.sort(variables);
+						expectedUtility = DiscretePotentialOperations.reorder(expectedUtility, variables);
 						root.setExpectedUtility(expectedUtility);
 		    		}else
 		    		{
@@ -277,6 +284,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 	    					for(int i=0; i< decisionVariable.getNumStates() ; ++i)
 							{
 								State state = decisionVariable.getStates()[i];
+								//System.out.println(decisionVariable.getName() + "=" + state.getName());
 			    				root = new AsymmetryGraphNode(decisionVariable, i);
 			    				root.setParent(parentNode);
 			    				ProbNet decisionlessProbNet = probNet.copy();
@@ -326,7 +334,10 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 	    								for(int j=0; j<originalValues.length;++j)
 	    									expectedUtility.values[ind++] = originalValues[j];
 	    							}
-	    						}	    					
+	    						}
+								List<Variable> variables = expectedUtility.getVariables();
+								Collections.sort(variables);
+								expectedUtility = DiscretePotentialOperations.reorder(expectedUtility, variables);
 		    					node.setExpectedUtility(expectedUtility);
 		    					resolvedStates.add(node);    				
 		    				}
@@ -358,7 +369,11 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		    		variableElimination.setConditioningVariables(alwaysObservedVariables);
 		    		// TODO build the optimal strategy tree
 		    		//Potential optimalStrategy = buildOptimalStrategyTree(variableElimination, probNet);
-		    		root.setExpectedUtility(variableElimination.getGlobalUtility());
+		    		TablePotential expectedUtility = variableElimination.getGlobalUtility();
+					List<Variable> variables = expectedUtility.getVariables();
+					Collections.sort(variables);
+					expectedUtility = DiscretePotentialOperations.reorder(expectedUtility, variables);
+		    		root.setExpectedUtility(expectedUtility);
 	    			root.setEvidenceProbability(getEvidenceProbability(originalProbNet, root, alwaysObservedVariables, getScenarioMap(probNet, parentNode)));
 		    	}
 				cache.put(scenario, new PartialResult(root.getExpectedUtility(), root.getEvidenceProbability()));
