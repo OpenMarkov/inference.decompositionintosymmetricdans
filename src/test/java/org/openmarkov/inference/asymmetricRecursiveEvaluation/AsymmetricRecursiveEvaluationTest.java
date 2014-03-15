@@ -54,13 +54,23 @@ public class AsymmetricRecursiveEvaluationTest {
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(wooerDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
 		Assert.assertEquals(7.73, globalUtility.values[0], 0.0001);
-	}		
+	}	
+	
+	@Test
+	public void testMediastiNetDAN() throws NodeNotFoundException, IncompatibleEvidenceException,
+			UnexpectedInferenceException, NotEvaluableNetworkException {
+
+		ProbNet mediastiNetDAN = NetsFactory.buildMediastinetDAN();
+		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(mediastiNetDAN);
+		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
+		Assert.assertEquals(1.5982, globalUtility.values[0], 0.0001);
+	}	
 	
 	@Test
 	public void testNtests() throws NodeNotFoundException, IncompatibleEvidenceException,
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
-		ProbNet nTestsDAN = NetsFactory.buildNTestsDAN(7);
+		ProbNet nTestsDAN = NetsFactory.buildNTestsDAN(10);
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(nTestsDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
 	}
