@@ -403,7 +403,12 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		List<Potential> parentPotentials = getScenarioPotentials(probNet, node.getParent());
 		for(Variable alwaysObservedVariable : alwaysObservedVariables)
 		{
-			parentPotentials.addAll(probNet.getProbNode(alwaysObservedVariable).getPotentials());
+			ProbNode probNode = probNet.getProbNode(alwaysObservedVariable);
+			if(probNode == null)
+			{
+				probNode = probNet.getProbNode(alwaysObservedVariable.getName());
+			}
+			parentPotentials.addAll(probNode.getPotentials());
 		}
 		Set<Variable> unobservedVariables = new HashSet<>();
 		for(Potential potential : parentPotentials)
