@@ -145,6 +145,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 	
 	private void resolve() {
 		cache = new HashMap<>();
+		//probNet = BasicOperations.removeSuperValueNodes(probNet, new EvidenceCase());
 		AsymmetryGraphNode root = resolve (probNet, probNet, null);
 		globalUtility = root.getExpectedUtility();
 		try {
@@ -176,7 +177,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
     	AsymmetryGraphNode root = null;
     	try
     	{
-			Scenario scenario = new Scenario(getScenarioMap(probNet, parentNode));
+			Scenario scenario = new Scenario(getScenarioMap(parentNode));
 			if(!cache.containsKey(scenario))
 			{
 
@@ -374,7 +375,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 					Collections.sort(variables);
 					expectedUtility = DiscretePotentialOperations.reorder(expectedUtility, variables);
 		    		root.setExpectedUtility(expectedUtility);
-	    			root.setEvidenceProbability(getEvidenceProbability(originalProbNet, root, alwaysObservedVariables, getScenarioMap(probNet, parentNode)));
+	    			root.setEvidenceProbability(getEvidenceProbability(originalProbNet, probNet, root, alwaysObservedVariables, getScenarioMap(parentNode)));
 		    	}
 				cache.put(scenario, new PartialResult(root.getExpectedUtility(), root.getEvidenceProbability()));
 			}else
@@ -394,19 +395,19 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
         return root;
     }
     
-    private TablePotential getEvidenceProbability(ProbNet probNet, AsymmetryGraphNode node, List<Variable> alwaysObservedVariables, HashMap<Variable, Integer> scenarioMap) throws Exception
+    private TablePotential getEvidenceProbability(ProbNet originalProbNet, ProbNet probNet, AsymmetryGraphNode node, List<Variable> alwaysObservedVariables, HashMap<Variable, Integer> scenarioMap) throws Exception
     {
     	List<Variable> potentialVariables = new ArrayList<>(alwaysObservedVariables);
     	TablePotential jointProbability = new TablePotential(potentialVariables, PotentialRole.CONDITIONAL_PROBABILITY);
  		int[] offsets = jointProbability.getOffsets();
  		int[] dimensions = jointProbability.getDimensions();
-		List<Potential> parentPotentials = getScenarioPotentials(probNet, node.getParent());
+		List<Potential> parentPotentials = getScenarioPotentials(originalProbNet, node.getParent());
 		for(Variable alwaysObservedVariable : alwaysObservedVariables)
 		{
-			ProbNode probNode = probNet.getProbNode(alwaysObservedVariable);
+			ProbNode probNode = originalProbNet.getProbNode(alwaysObservedVariable);
 			if(probNode == null)
 			{
-				probNode = probNet.getProbNode(alwaysObservedVariable.getName());
+				probNode = probNet.getProbNode(alwaysObservedVariable);
 			}
 			parentPotentials.addAll(probNode.getPotentials());
 		}
@@ -435,7 +436,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 			List<Variable> unobservedVariableList = new ArrayList<>(unobservedVariables);
 			for(Variable unobservedVariable : unobservedVariableList)
 			{
-				parentPotentials.addAll(probNet.getProbNode(unobservedVariable).getPotentials());
+				parentPotentials.addAll(originalProbNet.getProbNode(unobservedVariable).getPotentials());
 			}
 			int[] unobservedDimensions = TablePotential.calculateDimensions(unobservedVariableList);
 			int[] unobservedOffsets = TablePotential.calculateOffsets(unobservedDimensions);
@@ -463,7 +464,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		return jointProbability;
     }
 
-	private HashMap<Variable,Integer> getScenarioMap(ProbNet probNet, AsymmetryGraphNode parentNode)
+	private HashMap<Variable,Integer> getScenarioMap(AsymmetryGraphNode parentNode)
 			throws InvalidStateException, IncompatibleEvidenceException {
 		HashMap<Variable,Integer> scenarioMap = new LinkedHashMap<>();
 		AsymmetryGraphNode node = parentNode;
@@ -661,8 +662,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 				List<Variable> variables = originalTablePotential.getVariables();
 				int[] offsets = originalTablePotential.getOffsets();
 				int index = variables.indexOf(originalVariable);
-				variables.remove(index);
-				variables.add(restrictedVariable);
+				variables.set(index, restrictedVariable);
 				TablePotential restrictedTablePotential = new TablePotential(variables, originalTablePotential.getPotentialRole()); 
 				int i = 0;
 				for(int j=0; j <originalTablePotential.values.length; ++j)

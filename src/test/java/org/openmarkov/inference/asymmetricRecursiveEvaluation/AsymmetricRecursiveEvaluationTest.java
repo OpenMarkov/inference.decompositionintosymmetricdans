@@ -63,7 +63,7 @@ public class AsymmetricRecursiveEvaluationTest {
 		ProbNet mediastiNetDAN = NetsFactory.buildMediastinetDAN();
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(mediastiNetDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
-		Assert.assertEquals(1.5982, globalUtility.values[0], 0.0001);
+		Assert.assertEquals(1.5328, globalUtility.values[0], 0.0001);
 	}	
 	
 	@Test
