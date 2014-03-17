@@ -23,16 +23,22 @@ public class AsymmetricRecursiveEvaluationTest {
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
 		ProbNet diabetesDAN = NetsFactory.buildDiabetesDAN();
+		long startTime = System.nanoTime();
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(diabetesDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
+		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
+		System.out.println(" Execution time =" +ellapsedTime);
 		Assert.assertEquals(9.8261, globalUtility.values[0], 0.0001);
 	}		
 	
 	@Test
 	public void testDatingDAN() throws NodeNotFoundException, NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
 		ProbNet datingDAN = NetsFactory.buildDatingDAN();
+		long startTime = System.nanoTime();
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(datingDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
+		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
+		System.out.println(" Execution time =" +ellapsedTime);
 		Assert.assertEquals(9.4076, globalUtility.values[0], 0.0001);
 	}
 	
@@ -41,8 +47,11 @@ public class AsymmetricRecursiveEvaluationTest {
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
 		ProbNet reactorDAN = NetsFactory.buildReactorDAN();
+		long startTime = System.nanoTime();
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(reactorDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
+		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
+		System.out.println(" Execution time =" +ellapsedTime);
 		Assert.assertEquals(10.0627, globalUtility.values[0], 0.0001);
 	}	
 	
@@ -51,18 +60,37 @@ public class AsymmetricRecursiveEvaluationTest {
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
 		ProbNet wooerDAN = NetsFactory.buildWooerDAN();
+		long startTime = System.nanoTime();
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(wooerDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
+		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
+		System.out.println(" Execution time =" +ellapsedTime);
 		Assert.assertEquals(7.73, globalUtility.values[0], 0.0001);
 	}	
+	
+	@Test
+	public void testUsedCarBuyerDAN() throws NodeNotFoundException, IncompatibleEvidenceException,
+			UnexpectedInferenceException, NotEvaluableNetworkException {
+
+		ProbNet usedCarBuyerDAN = NetsFactory.buildUsedCarBuyer();
+		long startTime = System.nanoTime();
+		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(usedCarBuyerDAN);
+		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
+		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
+		System.out.println(" Execution time =" +ellapsedTime);
+		Assert.assertEquals(32.96, globalUtility.values[0], 0.0001);
+	}
 	
 	@Test
 	public void testMediastiNetDAN() throws NodeNotFoundException, IncompatibleEvidenceException,
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
 		ProbNet mediastiNetDAN = NetsFactory.buildMediastinetDAN();
+		long startTime = System.nanoTime();
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(mediastiNetDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
+		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
+		System.out.println(" Execution time =" +ellapsedTime);
 		Assert.assertEquals(1.5328, globalUtility.values[0], 0.0001);
 	}	
 	
@@ -70,9 +98,12 @@ public class AsymmetricRecursiveEvaluationTest {
 	public void testNtests() throws NodeNotFoundException, IncompatibleEvidenceException,
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
-		ProbNet nTestsDAN = NetsFactory.buildNTestsDAN(10);
+		ProbNet nTestsDAN = NetsFactory.buildNTestsDAN(13);
+		long startTime = System.nanoTime();
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(nTestsDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
+		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
+		System.out.println(" Execution time =" +ellapsedTime);
 	}
 
 	@Test
