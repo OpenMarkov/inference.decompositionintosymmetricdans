@@ -408,6 +408,8 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 			if(probNode == null)
 			{
 				probNode = probNet.getProbNode(alwaysObservedVariable);
+				if(probNode == null)
+					probNode = probNet.getProbNode(alwaysObservedVariable.getName());
 			}
 			parentPotentials.addAll(probNode.getPotentials());
 		}
