@@ -88,6 +88,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		
 	}
 	
+	private boolean useCache = true;
 	private Map<Variable, Potential> strategy = null;
 	private boolean isResolved = false;
 	private TablePotential globalUtility = null;
@@ -143,6 +144,11 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		return null;
 	}
 	
+	public void useCache(boolean enable)
+	{
+		this.useCache = enable;
+	}
+	
 	private void resolve() {
 		cache = new HashMap<>();
 		//probNet = BasicOperations.removeSuperValueNodes(probNet, new EvidenceCase());
@@ -178,7 +184,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
     	try
     	{
 			Scenario scenario = new Scenario(getScenarioMap(parentNode));
-			if(!cache.containsKey(scenario))
+			if(!useCache || !cache.containsKey(scenario))
 			{
 
 				List<ProbNode> alwaysObservedNodes = ProbNetOperations.getAlwaysObservedVariables (probNet);
@@ -377,7 +383,8 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		    		root.setExpectedUtility(expectedUtility);
 	    			root.setEvidenceProbability(getEvidenceProbability(originalProbNet, probNet, root, alwaysObservedVariables, getScenarioMap(parentNode)));
 		    	}
-				cache.put(scenario, new PartialResult(root.getExpectedUtility(), root.getEvidenceProbability()));
+				if(useCache)
+					cache.put(scenario, new PartialResult(root.getExpectedUtility(), root.getEvidenceProbability()));
 			}else
 			{
 				root = new AsymmetryGraphNode();
