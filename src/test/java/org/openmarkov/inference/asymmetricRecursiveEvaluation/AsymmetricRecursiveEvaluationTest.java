@@ -8,6 +8,8 @@ import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.inference.BasicOperations;
+import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.NetsFactory;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -87,6 +89,7 @@ public class AsymmetricRecursiveEvaluationTest {
 
 		ProbNet mediastiNetDAN = NetsFactory.buildMediastinetDAN();
 		long startTime = System.nanoTime();
+		mediastiNetDAN = BasicOperations.removeSuperValueNodes(mediastiNetDAN, new EvidenceCase());
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(mediastiNetDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
 		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
@@ -98,7 +101,7 @@ public class AsymmetricRecursiveEvaluationTest {
 	public void testNtests() throws NodeNotFoundException, IncompatibleEvidenceException,
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
-		ProbNet nTestsDAN = NetsFactory.buildNTestsDAN(13);
+		ProbNet nTestsDAN = NetsFactory.buildNTestsDAN(10);
 		long startTime = System.nanoTime();
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(nTestsDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
