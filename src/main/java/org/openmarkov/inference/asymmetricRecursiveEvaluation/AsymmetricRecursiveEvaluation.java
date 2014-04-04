@@ -23,7 +23,7 @@ import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
-import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
@@ -448,14 +448,14 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		List<Potential> parentPotentials = getScenarioPotentials(originalProbNet, node.getParent());
 		for(Variable alwaysObservedVariable : alwaysObservedVariables)
 		{
-			Node probNode = originalProbNet.getNode(alwaysObservedVariable);
-			if(probNode == null)
+			Node alwaysObservedNode = originalProbNet.getNode(alwaysObservedVariable);
+			if(alwaysObservedNode == null)
 			{
-				probNode = probNet.getNode(alwaysObservedVariable);
-				if(probNode == null)
-					probNode = probNet.getNode(alwaysObservedVariable.getName());
+				alwaysObservedNode = probNet.getNode(alwaysObservedVariable);
+				if(alwaysObservedNode == null)
+					alwaysObservedNode = probNet.getNode(alwaysObservedVariable.getName());
 			}
-			parentPotentials.addAll(probNode.getPotentials());
+			parentPotentials.addAll(alwaysObservedNode.getPotentials());
 		}
 		Set<Variable> unobservedVariables = new HashSet<>();
 		for(Potential potential : parentPotentials)
@@ -527,15 +527,15 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		AsymmetryGraphNode currentNode = node;
 		while(currentNode != null)
 		{
-			Node probNode = probNet.getNode(currentNode.getAsymmetricVariable());
-			if(probNode == null)
+			Node asymmetricNode = probNet.getNode(currentNode.getAsymmetricVariable());
+			if(asymmetricNode == null)
 			{
 				try {
-					probNode = probNet.getNode(currentNode.getAsymmetricVariable().getName());
-				} catch (ProbNodeNotFoundException e) {
+					asymmetricNode = probNet.getNode(currentNode.getAsymmetricVariable().getName());
+				} catch (NodeNotFoundException e) {
 				}
 			}
-			List<Potential> potentials = probNode.getPotentials();
+			List<Potential> potentials = asymmetricNode.getPotentials();
 			if(potentials !=null && !potentials.isEmpty())
 				parentPotentials.add(potentials.get(0));
 			currentNode = currentNode.getParent();
@@ -611,14 +611,14 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		return variableElimination.getGlobalUtility();
 	}
 
-	private static List<Node> applyRestrictionsAndReveal(ProbNet probNet, Node probNode, State state)
+	private static List<Node> applyRestrictionsAndReveal(ProbNet probNet, Node node, State state)
 			throws Exception    {
 
     	List<Node> revealedVariables = new ArrayList<>();
 		
-		for (Link<Node> link : probNode.getLinks ())
+		for (Link<Node> link : node.getLinks ())
         {
-            if(link.getNode1 ().equals (probNode)) // Our node is the source node
+            if(link.getNode1 ().equals (node)) // Our node is the source node
             {
             	// Reveal nodes
                 Node destinationNode = link.getNode2 ();
