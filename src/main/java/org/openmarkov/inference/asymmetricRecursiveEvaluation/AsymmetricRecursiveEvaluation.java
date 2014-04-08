@@ -21,9 +21,9 @@ import java.util.Stack;
 
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
+import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
-import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
@@ -59,7 +59,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 				states.add(map.get(variable));
 			}
 		}
-		
+
 		@Override
 		public int hashCode() {
 			return variables.hashCode() + 17 * states.hashCode();
@@ -92,6 +92,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 	private boolean isResolved = false;
 	private TablePotential globalUtility = null;
 	private Map<Scenario, PartialResult> cache;
+	private List<Variable> restrictedVariablePool;
 	
 	public AsymmetricRecursiveEvaluation(ProbNet probNet) throws NotEvaluableNetworkException {
 		super(probNet);
@@ -150,6 +151,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 	
 	private void resolve() {
 		cache = new HashMap<>();
+		restrictedVariablePool = new ArrayList<>();
 		//probNet = BasicOperations.removeSuperValueNodes(probNet, new EvidenceCase());
 		AsymmetryGraphNode root = resolve (probNet, probNet, null);
 		//potentialSizeLogger(cache);
@@ -611,7 +613,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		return variableElimination.getGlobalUtility();
 	}
 
-	private static List<Node> applyRestrictionsAndReveal(ProbNet probNet, Node node, State state)
+	private List<Node> applyRestrictionsAndReveal(ProbNet probNet, Node node, State state)
 			throws Exception    {
 
     	List<Node> revealedVariables = new ArrayList<>();
@@ -674,8 +676,13 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
                         // At least one of the states of the destination node is restricted.
                         // Make a copy of the variable and remove the restricted states
                     	Variable originalVariable = destinationNode.getVariable ();
-                        State[] unrestrictedStates = nonRestrictedStates.toArray (new State[0]);
-                        Variable restrictedVariable = new Variable (originalVariable.getName (), unrestrictedStates);
+                    	Variable restrictedVariable = getVariableFromPool(originalVariable, nonRestrictedStates);
+                    	if( restrictedVariable == null)
+                    	{
+                            State[] unrestrictedStates = nonRestrictedStates.toArray (new State[0]);
+                            restrictedVariable = new Variable (originalVariable.getName (), unrestrictedStates);
+                            restrictedVariablePool.add(restrictedVariable);
+                    	}
                         // Adapt potentials
                         adaptPotentials(originalVariable, restrictedVariable, probNet);
                         restrictedVariable.setVariableType (destinationNode.getVariable ().getVariableType ());
@@ -686,6 +693,28 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
          } 
 		return revealedVariables;
     }
+
+	private Variable getVariableFromPool(Variable originalVariable, List<State> nonRestrictedStates) {
+		int i=0;
+		Variable restrictedVariable = null;
+		while(i<restrictedVariablePool.size() && restrictedVariable == null)
+		{
+			Variable poolVariable = restrictedVariablePool.get(i);
+			if(poolVariable.getName().equals(originalVariable.getName()) &&
+					poolVariable.getNumStates() == nonRestrictedStates.size())
+			{
+				boolean sameStates = true;
+				State[] poolVariableStates = poolVariable.getStates();
+				for(int j=0;j<poolVariable.getNumStates();++j)
+					sameStates &= poolVariableStates[j].equals(nonRestrictedStates.get(j));
+				if(sameStates)
+					restrictedVariable = poolVariable;
+			}
+				
+			++i;
+		}
+		return restrictedVariable;
+	}
 
 	private static void adaptPotentials(Variable originalVariable, Variable restrictedVariable, ProbNet probNet) throws Exception {
 		List<Potential> potentials = probNet.getPotentials(originalVariable);
