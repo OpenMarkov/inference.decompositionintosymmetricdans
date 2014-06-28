@@ -10,8 +10,8 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.inference.BasicOperations;
 import org.openmarkov.core.model.network.EvidenceCase;
-import org.openmarkov.core.model.network.NetsFactory;
 import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.core.model.network.factory.DANFactory;
 import org.openmarkov.core.model.network.potential.TablePotential;
 
 public class AsymmetricRecursiveEvaluationTest {
@@ -24,7 +24,7 @@ public class AsymmetricRecursiveEvaluationTest {
 	public void testDiabetesDAN() throws NodeNotFoundException, IncompatibleEvidenceException,
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
-		ProbNet diabetesDAN = NetsFactory.buildDiabetesDAN();
+		ProbNet diabetesDAN = DANFactory.buildDiabetesDAN();
 		long startTime = System.nanoTime();
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(diabetesDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
@@ -35,7 +35,7 @@ public class AsymmetricRecursiveEvaluationTest {
 	
 	@Test
 	public void testDatingDAN() throws NodeNotFoundException, NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
-		ProbNet datingDAN = NetsFactory.buildDatingDAN();
+		ProbNet datingDAN = DANFactory.buildDatingDAN();
 		long startTime = System.nanoTime();
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(datingDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
@@ -48,7 +48,7 @@ public class AsymmetricRecursiveEvaluationTest {
 	public void testReactorDAN() throws NodeNotFoundException, IncompatibleEvidenceException,
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
-		ProbNet reactorDAN = NetsFactory.buildReactorDAN();
+		ProbNet reactorDAN = DANFactory.buildReactorDAN();
 		long startTime = System.nanoTime();
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(reactorDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
@@ -61,7 +61,7 @@ public class AsymmetricRecursiveEvaluationTest {
 	public void testWooerDAN() throws NodeNotFoundException, IncompatibleEvidenceException,
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
-		ProbNet wooerDAN = NetsFactory.buildWooerDAN();
+		ProbNet wooerDAN = DANFactory.buildWooerDAN();
 		long startTime = System.nanoTime();
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(wooerDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
@@ -74,7 +74,7 @@ public class AsymmetricRecursiveEvaluationTest {
 	public void testUsedCarBuyerDAN() throws NodeNotFoundException, IncompatibleEvidenceException,
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
-		ProbNet usedCarBuyerDAN = NetsFactory.buildUsedCarBuyer();
+		ProbNet usedCarBuyerDAN = DANFactory.buildUsedCarBuyer();
 		long startTime = System.nanoTime();
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(usedCarBuyerDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
@@ -87,7 +87,7 @@ public class AsymmetricRecursiveEvaluationTest {
 	public void testMediastiNetDAN() throws NodeNotFoundException, IncompatibleEvidenceException,
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
-		ProbNet mediastiNetDAN = NetsFactory.buildMediastinetDAN();
+		ProbNet mediastiNetDAN = DANFactory.buildMediastinetDAN();
 		long startTime = System.nanoTime();
 		mediastiNetDAN = BasicOperations.removeSuperValueNodes(mediastiNetDAN, new EvidenceCase());
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(mediastiNetDAN);
@@ -101,7 +101,7 @@ public class AsymmetricRecursiveEvaluationTest {
 	public void testNtests() throws NodeNotFoundException, IncompatibleEvidenceException,
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
-		ProbNet nTestsDAN = NetsFactory.buildNTestsDAN(10);
+		ProbNet nTestsDAN = DANFactory.buildNTestsDAN(10);
 		long startTime = System.nanoTime();
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(nTestsDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
@@ -112,7 +112,7 @@ public class AsymmetricRecursiveEvaluationTest {
 	@Test
 	public void testTwoPhasesOfTests() throws NodeNotFoundException, IncompatibleEvidenceException,
 	UnexpectedInferenceException, NotEvaluableNetworkException {
-		ProbNet twoPhasesOfTestsDAN = NetsFactory.buildTwoPhasesOfTestsDAN(2);
+		ProbNet twoPhasesOfTestsDAN = DANFactory.buildTwoPhasesOfTestsDAN(2);
 		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(twoPhasesOfTestsDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
 
