@@ -9,12 +9,9 @@
 
 package org.openmarkov.inference.asymmetricRecursiveEvaluation;
 
-import java.util.HashMap;
 import java.util.List;
 
-import org.openmarkov.core.model.network.State;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDPotential;
 
