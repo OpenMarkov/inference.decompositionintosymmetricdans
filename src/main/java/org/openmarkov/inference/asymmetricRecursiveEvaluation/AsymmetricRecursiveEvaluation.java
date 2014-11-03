@@ -636,10 +636,12 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
                         }
                     }
                 }
+            	State[] restrictedVariableStates = destinationNode.getVariable ().getStates ();
+
                 if(link.hasRestrictions ())
                 {
                 	//Apply restrictions
-                    List<State> nonRestrictedStates = ProbNetOperations.getUnrestrictedStates(link, state);
+                    List<State> nonRestrictedStates = ProbNetOperations.getUnrestrictedStates(link, restrictedVariableStates, state);
                 
                     if(nonRestrictedStates.isEmpty ())
                     {
@@ -672,7 +674,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
                         List<Node> additionalRevealedVariables = applyRestrictionsAndReveal(probNet, destinationNode, remainingState);
                         revealedVariables.addAll(additionalRevealedVariables);
                         probNet.removeNode (destinationNode);
-                    }else if(nonRestrictedStates.size () < destinationNode.getVariable ().getStates ().length)
+                    }else if(nonRestrictedStates.size () < restrictedVariableStates.length)
                     {
                         // At least one of the states of the destination node is restricted.
                         // Make a copy of the variable and remove the restricted states
