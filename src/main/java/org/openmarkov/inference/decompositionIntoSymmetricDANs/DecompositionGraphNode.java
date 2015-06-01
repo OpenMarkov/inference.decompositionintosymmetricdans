@@ -7,7 +7,7 @@
  * on an "AS IS" basis, WITHOUT WARRANTIES OF ANY KIND.
  */
 
-package org.openmarkov.inference.asymmetricRecursiveEvaluation;
+package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
 import java.util.List;
 
@@ -15,21 +15,21 @@ import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDPotential;
 
-public class AsymmetryGraphNode {
+public class DecompositionGraphNode {
 	private List<Variable> revealedVariables;
 	private Variable asymmetricVariable;
 	private int state;
-	private AsymmetryGraphNode parent = null;
+	private DecompositionGraphNode parent = null;
 	private TreeADDPotential optimalStrategy;
 	private TablePotential expectedUtility;
-	private TablePotential evidenceProbability;
+	private TablePotential scenarioProbability;
 
-	public AsymmetryGraphNode()
+	public DecompositionGraphNode()
 	{
 		this.asymmetricVariable = null;
 		this.state = -1;
 	}
-	public AsymmetryGraphNode(Variable asymmetricVariable, int state)
+	public DecompositionGraphNode(Variable asymmetricVariable, int state)
 	{
 		this.asymmetricVariable = asymmetricVariable;
 		this.state = state;
@@ -46,10 +46,10 @@ public class AsymmetryGraphNode {
 	public void setAsymmetricVariable(Variable variable) {
 		this.asymmetricVariable = variable;
 	}
-	public AsymmetryGraphNode getParent() {
+	public DecompositionGraphNode getParent() {
 		return parent;
 	}
-	public void setParent(AsymmetryGraphNode parent) {
+	public void setParent(DecompositionGraphNode parent) {
 		this.parent = parent;
 	}
 	public void setExpectedUtility(TablePotential globalUtility) {
@@ -65,16 +65,16 @@ public class AsymmetryGraphNode {
 		sb.append(asymmetricVariable != null?asymmetricVariable.toString() + "=" + asymmetricVariable.getStateName(state) + ";": "");
 		sb.append(expectedUtility != null?expectedUtility.toString() + ";" : "");
 		sb.append(revealedVariables != null? revealedVariables.toString() + ";" : "");
-		sb.append(evidenceProbability != null? evidenceProbability.toString() : "");
+		sb.append(scenarioProbability != null? scenarioProbability.toString() : "");
 		return sb.toString();
 	}
 	public int getState() {
 		return state;
 	}
-	public void setEvidenceProbability(TablePotential evidenceProbability) {
-		this.evidenceProbability = evidenceProbability;
+	public void setScenarioProbability(TablePotential evidenceProbability) {
+		this.scenarioProbability = evidenceProbability;
 	}
-	public TablePotential getEvidenceProbability() {
-		return this.evidenceProbability;
+	public TablePotential getScenarioProbability() {
+		return this.scenarioProbability;
 	}
 }

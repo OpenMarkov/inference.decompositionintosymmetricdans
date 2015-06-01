@@ -1,4 +1,4 @@
-package org.openmarkov.inference.asymmetricRecursiveEvaluation;
+package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
 import junit.framework.Assert;
 
@@ -13,8 +13,9 @@ import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.factory.DANFactory;
 import org.openmarkov.core.model.network.potential.TablePotential;
+import org.openmarkov.inference.decompositionIntoSymmetricDANs.DecompositionAlgorithm;
 
-public class AsymmetricRecursiveEvaluationTest {
+public class DecompositionAlgorithmTest {
 	
 	@Before
 	public void setUp() throws Exception {
@@ -26,7 +27,7 @@ public class AsymmetricRecursiveEvaluationTest {
 
 		ProbNet diabetesDAN = DANFactory.buildDiabetesDAN();
 		long startTime = System.nanoTime();
-		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(diabetesDAN);
+		DecompositionAlgorithm recursiveEvaluation = new DecompositionAlgorithm(diabetesDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
 		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
 		System.out.println(" Execution time =" +ellapsedTime);
@@ -37,7 +38,7 @@ public class AsymmetricRecursiveEvaluationTest {
 	public void testDatingDAN() throws NodeNotFoundException, NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
 		ProbNet datingDAN = DANFactory.buildDatingDAN();
 		long startTime = System.nanoTime();
-		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(datingDAN);
+		DecompositionAlgorithm recursiveEvaluation = new DecompositionAlgorithm(datingDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
 		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
 		System.out.println(" Execution time =" +ellapsedTime);
@@ -50,7 +51,7 @@ public class AsymmetricRecursiveEvaluationTest {
 
 		ProbNet reactorDAN = DANFactory.buildReactorDAN();
 		long startTime = System.nanoTime();
-		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(reactorDAN);
+		DecompositionAlgorithm recursiveEvaluation = new DecompositionAlgorithm(reactorDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
 		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
 		System.out.println(" Execution time =" +ellapsedTime);
@@ -63,7 +64,7 @@ public class AsymmetricRecursiveEvaluationTest {
 
 		ProbNet wooerDAN = DANFactory.buildWooerDAN();
 		long startTime = System.nanoTime();
-		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(wooerDAN);
+		DecompositionAlgorithm recursiveEvaluation = new DecompositionAlgorithm(wooerDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
 		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
 		System.out.println(" Execution time =" +ellapsedTime);
@@ -76,7 +77,7 @@ public class AsymmetricRecursiveEvaluationTest {
 
 		ProbNet usedCarBuyerDAN = DANFactory.buildUsedCarBuyer();
 		long startTime = System.nanoTime();
-		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(usedCarBuyerDAN);
+		DecompositionAlgorithm recursiveEvaluation = new DecompositionAlgorithm(usedCarBuyerDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
 		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
 		System.out.println(" Execution time =" +ellapsedTime);
@@ -90,7 +91,7 @@ public class AsymmetricRecursiveEvaluationTest {
 		ProbNet mediastiNetDAN = DANFactory.buildMediastinetDAN();
 		long startTime = System.nanoTime();
 		mediastiNetDAN = BasicOperations.removeSuperValueNodes(mediastiNetDAN, new EvidenceCase());
-		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(mediastiNetDAN);
+		DecompositionAlgorithm recursiveEvaluation = new DecompositionAlgorithm(mediastiNetDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
 		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
 		System.out.println(" Execution time =" +ellapsedTime);
@@ -103,7 +104,7 @@ public class AsymmetricRecursiveEvaluationTest {
 
 		ProbNet nTestsDAN = DANFactory.buildNTestsDAN(10);
 		long startTime = System.nanoTime();
-		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(nTestsDAN);
+		DecompositionAlgorithm recursiveEvaluation = new DecompositionAlgorithm(nTestsDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
 		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
 		System.out.println(" Execution time =" +ellapsedTime);
@@ -113,7 +114,7 @@ public class AsymmetricRecursiveEvaluationTest {
 	public void testTwoPhasesOfTests() throws NodeNotFoundException, IncompatibleEvidenceException,
 	UnexpectedInferenceException, NotEvaluableNetworkException {
 		ProbNet twoPhasesOfTestsDAN = DANFactory.buildTwoPhasesOfTestsDAN(2);
-		AsymmetricRecursiveEvaluation recursiveEvaluation = new AsymmetricRecursiveEvaluation(twoPhasesOfTestsDAN);
+		DecompositionAlgorithm recursiveEvaluation = new DecompositionAlgorithm(twoPhasesOfTestsDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
 
 	}

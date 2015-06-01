@@ -7,7 +7,7 @@
  * on an "AS IS" basis, WITHOUT WARRANTIES OF ANY KIND.
  */
 
-package org.openmarkov.inference.asymmetricRecursiveEvaluation;
+package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -43,7 +43,7 @@ import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.variableElimination.VariableElimination;
 
-public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
+public class DecompositionAlgorithm extends InferenceAlgorithm{
 
 	private class Scenario
 	{
@@ -95,7 +95,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 	private Map<Scenario, PartialResult> cache;
 	private List<Variable> restrictedVariablePool;
 	
-	public AsymmetricRecursiveEvaluation(ProbNet probNet) throws NotEvaluableNetworkException {
+	public DecompositionAlgorithm(ProbNet probNet) throws NotEvaluableNetworkException {
 		super(probNet);
 		// TODO Auto-generated constructor stub
 	}
@@ -154,11 +154,11 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		cache = new HashMap<>();
 		restrictedVariablePool = new ArrayList<>();
 		//probNet = BasicOperations.removeSuperValueNodes(probNet, new EvidenceCase());
-		AsymmetryGraphNode root = resolve (probNet, probNet, null);
+		DecompositionGraphNode root = resolve (probNet, probNet, null);
 		//potentialSizeLogger(cache);
 		globalUtility = root.getExpectedUtility();
 		try {
-			TablePotential jointProb = root.getEvidenceProbability();
+			TablePotential jointProb = root.getScenarioProbability();
 			List<Variable> jointProbVariables = jointProb.getVariables();
 			for(Variable variable : jointProbVariables)
 			{
@@ -218,9 +218,9 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
      * @param probNet
      * @return
      */    
-    private AsymmetryGraphNode resolve (ProbNet probNet, ProbNet originalProbNet, AsymmetryGraphNode parentNode)
+    private DecompositionGraphNode resolve (ProbNet probNet, ProbNet originalProbNet, DecompositionGraphNode parentNode)
     {
-    	AsymmetryGraphNode root = null;
+    	DecompositionGraphNode root = null;
     	try
     	{
 			Scenario scenario = new Scenario(getScenarioMap(parentNode));
@@ -236,7 +236,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		    		if(!asymmetricObservedNodes.isEmpty())
 		    		{
 		    			// Calculate optimal tree for all values of the observed node, join them multiplying probability?
-		    			List<AsymmetryGraphNode> resolvedStates = new ArrayList<>();
+		    			List<DecompositionGraphNode> resolvedStates = new ArrayList<>();
 		    			Variable asymmetricObservedVariable = asymmetricObservedNodes.get(0).getVariable();
 		    			List<Variable> evidenceVariables = new ArrayList<>();
 		    			evidenceVariables.add(asymmetricObservedVariable);
@@ -250,7 +250,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 						{
 							State state = asymmetricObservedVariable.getStates()[i];
 							//System.out.println(asymmetricObservedVariable.getName() + "=" + state.getName());
-							root = new AsymmetryGraphNode(asymmetricObservedVariable, i);
+							root = new DecompositionGraphNode(asymmetricObservedVariable, i);
 							root.setParent(parentNode);
 		    				ProbNet nextProbNet = probNet.copy();
 	    					Node asymmetricObservedNode =  nextProbNet.getNode(asymmetricObservedVariable);
@@ -259,9 +259,9 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 	    					// 	Reveal, apply restrictions and prune model
 	    					List<Node> revealedNodes = applyRestrictionsAndReveal(nextProbNet, asymmetricObservedNode, state);
 	    					nextProbNet.removeNode(asymmetricObservedNode);
-							AsymmetryGraphNode node = resolve(nextProbNet, originalProbNet, root);
+							DecompositionGraphNode node = resolve(nextProbNet, originalProbNet, root);
 							TablePotential expectedUtility = node.getExpectedUtility();
-							TablePotential evidenceProbability = node.getEvidenceProbability();
+							TablePotential evidenceProbability = node.getScenarioProbability();
 							for(Node revealedNode : revealedNodes)
 							{
 								Variable revealedVariable = revealedNode.getVariable();
@@ -305,7 +305,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 							node.setExpectedUtility(expectedUtility);
 							resolvedStates.add(node);
 						}
-						root.setEvidenceProbability(newEvidenceProbability);
+						root.setScenarioProbability(newEvidenceProbability);
 						// Join all states into single utility potential 
 						List<Variable> potentialVariables = resolvedStates.get(0).getExpectedUtility().getVariables();
 						potentialVariables.add(asymmetricObservedVariable);
@@ -326,13 +326,13 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		    			List<TablePotential> resolvedDecisions = new ArrayList<>();
 		    			for(Node nextDecision : nextDecisions)
 		    			{
-		        			List<AsymmetryGraphNode> resolvedStates = new ArrayList<>();
+		        			List<DecompositionGraphNode> resolvedStates = new ArrayList<>();
 		        			Variable decisionVariable = nextDecision.getVariable();
 	    					for(int i=0; i< decisionVariable.getNumStates() ; ++i)
 							{
 								State state = decisionVariable.getStates()[i];
 								//System.out.println(decisionVariable.getName() + "=" + state.getName());
-			    				root = new AsymmetryGraphNode(decisionVariable, i);
+			    				root = new DecompositionGraphNode(decisionVariable, i);
 			    				root.setParent(parentNode);
 			    				ProbNet decisionlessProbNet = probNet.copy();
 		    					Node decisionNode =  decisionlessProbNet.getNode(decisionVariable);
@@ -341,9 +341,9 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		    					// 	Reveal, apply restrictions and prune model
 		    					List<Node> revealedNodes = applyRestrictionsAndReveal(decisionlessProbNet, decisionNode, state);
 		    					decisionlessProbNet.removeNode(decisionNode);
-		    					AsymmetryGraphNode node = resolve(decisionlessProbNet, originalProbNet, root);
+		    					DecompositionGraphNode node = resolve(decisionlessProbNet, originalProbNet, root);
 		    					TablePotential expectedUtility = node.getExpectedUtility();
-								TablePotential evidenceJointProbability = node.getEvidenceProbability();
+								TablePotential evidenceJointProbability = node.getScenarioProbability();
 		    					for(Node revealedNode : revealedNodes)
 		    					{
 		    						Variable revealedVariable = revealedNode.getVariable();
@@ -364,7 +364,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 									}
 		    						//expectedUtility = DiscretePotentialOperations.divide(expectedUtility, marginalProbability);
 		    					}
-								root.setEvidenceProbability(evidenceJointProbability);
+								root.setScenarioProbability(evidenceJointProbability);
 		    					// Make sure always observed variables are in all potentials
 	    						if(!expectedUtility.getVariables().containsAll(alwaysObservedVariables))
 	    						{
@@ -408,9 +408,9 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 						}
 						root.setExpectedUtility(expectedUtility);
 		    		}
-		    	}else
+		    	}else // DAN is symmetric
 		    	{
-		    		root = new AsymmetryGraphNode();
+		    		root = new DecompositionGraphNode();
 		    		root.setParent(parentNode);
 		    		VariableElimination variableElimination = new VariableElimination(probNet);
 		    		variableElimination.setConditioningVariables(alwaysObservedVariables);
@@ -421,17 +421,17 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 					Collections.sort(variables);
 					expectedUtility = DiscretePotentialOperations.reorder(expectedUtility, variables);
 		    		root.setExpectedUtility(expectedUtility);
-	    			root.setEvidenceProbability(getEvidenceProbability(originalProbNet, probNet, root, alwaysObservedVariables, getScenarioMap(parentNode)));
+	    			root.setScenarioProbability(getScenarioProbability(originalProbNet, probNet, root, alwaysObservedVariables, getScenarioMap(parentNode)));
 		    	}
 				if(useCache)
-					cache.put(scenario, new PartialResult(root.getExpectedUtility(), root.getEvidenceProbability()));
+					cache.put(scenario, new PartialResult(root.getExpectedUtility(), root.getScenarioProbability()));
 			}else
 			{
-				root = new AsymmetryGraphNode();
+				root = new DecompositionGraphNode();
 	    		root.setParent(parentNode);
 	    		PartialResult partialResult = cache.get(scenario);
 				root.setExpectedUtility(partialResult.utilityPotential);
-    			root.setEvidenceProbability(partialResult.probabilityPotential);
+    			root.setScenarioProbability(partialResult.probabilityPotential);
 			}
 
     	}catch(Exception e)
@@ -442,13 +442,15 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
         return root;
     }
     
-    private TablePotential getEvidenceProbability(ProbNet originalProbNet, ProbNet probNet, AsymmetryGraphNode node, List<Variable> alwaysObservedVariables, HashMap<Variable, Integer> scenarioMap) throws Exception
+    private TablePotential getScenarioProbability(ProbNet originalProbNet, ProbNet probNet, DecompositionGraphNode node, List<Variable> alwaysObservedVariables, HashMap<Variable, Integer> scenarioMap) throws Exception
     {
     	List<Variable> potentialVariables = new ArrayList<>(alwaysObservedVariables);
     	TablePotential jointProbability = new TablePotential(potentialVariables, PotentialRole.CONDITIONAL_PROBABILITY);
  		int[] offsets = jointProbability.getOffsets();
  		int[] dimensions = jointProbability.getDimensions();
 		List<Potential> parentPotentials = getScenarioPotentials(originalProbNet, node.getParent());
+		
+		// Create list of potentials of always observed variables
 		for(Variable alwaysObservedVariable : alwaysObservedVariables)
 		{
 			Node alwaysObservedNode = originalProbNet.getNode(alwaysObservedVariable);
@@ -460,6 +462,7 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 			}
 			parentPotentials.addAll(alwaysObservedNode.getPotentials());
 		}
+		// Create list of unobserved variables
 		Set<Variable> unobservedVariables = new HashSet<>();
 		for(Potential potential : parentPotentials)
 		{
@@ -469,6 +472,9 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		unobservedVariables.removeAll(scenarioMap.keySet());
 		if(unobservedVariables.isEmpty())
 		{
+			// if there are no unobserved variables, the probability of this
+			// scenario is just the multiplication of the conditional
+			// probabilities of observed variables
 			for(int i=0; i<jointProbability.values.length; ++i)
 			{
 				for(int j=0;j<potentialVariables.size();++j)
@@ -482,6 +488,10 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 			}
 		}else
 		{
+			// if there are unobserved variables, they are summed out
+			// the probability of this scenario is the multiplication of the conditional
+			// probabilities of observed and unobserved variables 
+
 			List<Variable> unobservedVariableList = new ArrayList<>(unobservedVariables);
 			for(Variable unobservedVariable : unobservedVariableList)
 			{
@@ -513,10 +523,10 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		return jointProbability;
     }
 
-	private HashMap<Variable,Integer> getScenarioMap(AsymmetryGraphNode parentNode)
+	private HashMap<Variable,Integer> getScenarioMap(DecompositionGraphNode parentNode)
 			throws InvalidStateException, IncompatibleEvidenceException {
 		HashMap<Variable,Integer> scenarioMap = new LinkedHashMap<>();
-		AsymmetryGraphNode node = parentNode;
+		DecompositionGraphNode node = parentNode;
 		while(node != null)
 		{
 			scenarioMap.put(node.getAsymmetricVariable(), node.getState());
@@ -525,9 +535,9 @@ public class AsymmetricRecursiveEvaluation extends InferenceAlgorithm{
 		return scenarioMap;
 	}
 
-	private List<Potential> getScenarioPotentials(ProbNet probNet, AsymmetryGraphNode node) {
+	private List<Potential> getScenarioPotentials(ProbNet probNet, DecompositionGraphNode node) {
 		List<Potential> parentPotentials = new ArrayList<>(); 
-		AsymmetryGraphNode currentNode = node;
+		DecompositionGraphNode currentNode = node;
 		while(currentNode != null)
 		{
 			Node asymmetricNode = probNet.getNode(currentNode.getAsymmetricVariable());
