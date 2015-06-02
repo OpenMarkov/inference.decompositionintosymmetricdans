@@ -13,7 +13,6 @@ import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.factory.DANFactory;
 import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.inference.decompositionIntoSymmetricDANs.DecompositionAlgorithm;
 
 public class DecompositionAlgorithmTest {
 	
@@ -21,6 +20,18 @@ public class DecompositionAlgorithmTest {
 	public void setUp() throws Exception {
 	}
 
+	@Test
+	public void testDecideTestDAN() throws IncompatibleEvidenceException, UnexpectedInferenceException, NodeNotFoundException, NotEvaluableNetworkException{
+		ProbNet decideTestDAN = DANFactory.buildDecideTestDAN();
+		long startTime = System.nanoTime();
+		DecompositionAlgorithm recursiveEvaluation = new DecompositionAlgorithm(decideTestDAN);
+		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
+		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
+		System.out.println(" Execution time =" +ellapsedTime);
+		Assert.assertEquals(9.3929, globalUtility.values[0], 0.0001);
+		Assert.assertNotNull(recursiveEvaluation.getOptimalStrategy());
+	}
+	
 	@Test
 	public void testDiabetesDAN() throws NodeNotFoundException, IncompatibleEvidenceException,
 			UnexpectedInferenceException, NotEvaluableNetworkException {
@@ -32,6 +43,7 @@ public class DecompositionAlgorithmTest {
 		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
 		System.out.println(" Execution time =" +ellapsedTime);
 		Assert.assertEquals(9.8261, globalUtility.values[0], 0.0001);
+		Assert.assertNotNull(recursiveEvaluation.getOptimalStrategy());
 	}		
 	
 	@Test
@@ -43,6 +55,7 @@ public class DecompositionAlgorithmTest {
 		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
 		System.out.println(" Execution time =" +ellapsedTime);
 		Assert.assertEquals(9.4076, globalUtility.values[0], 0.0001);
+		Assert.assertNotNull(recursiveEvaluation.getOptimalStrategy());
 	}
 	
 	@Test
@@ -102,7 +115,7 @@ public class DecompositionAlgorithmTest {
 	public void testNtests() throws NodeNotFoundException, IncompatibleEvidenceException,
 			UnexpectedInferenceException, NotEvaluableNetworkException {
 
-		ProbNet nTestsDAN = DANFactory.buildNTestsDAN(10);
+		ProbNet nTestsDAN = DANFactory.buildNTestsDAN(4);
 		long startTime = System.nanoTime();
 		DecompositionAlgorithm recursiveEvaluation = new DecompositionAlgorithm(nTestsDAN);
 		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();

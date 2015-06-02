@@ -13,14 +13,12 @@ import java.util.List;
 
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.core.model.network.potential.treeadd.TreeADDPotential;
 
 public class DecompositionGraphNode {
 	private List<Variable> revealedVariables;
 	private Variable asymmetricVariable;
 	private int state;
 	private DecompositionGraphNode parent = null;
-	private TreeADDPotential optimalStrategy;
 	private TablePotential expectedUtility;
 	private TablePotential scenarioProbability;
 

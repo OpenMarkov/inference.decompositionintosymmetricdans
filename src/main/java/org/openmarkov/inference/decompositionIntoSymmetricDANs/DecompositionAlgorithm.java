@@ -10,6 +10,7 @@
 package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -27,6 +28,7 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
+import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Finding;
@@ -41,8 +43,10 @@ import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.core.model.network.type.DecisionAnalysisNetworkType;
 import org.openmarkov.inference.variableElimination.VariableElimination;
 
+@InferenceAnnotation(name = "DSD")
 public class DecompositionAlgorithm extends InferenceAlgorithm{
 
 	private class Scenario
@@ -86,6 +90,13 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 			this.probabilityPotential = probabilityPotential;
 		}
 		
+	}
+	
+	public static void checkEvaluability(ProbNet probNet) throws NotEvaluableNetworkException {
+		if(!(probNet.getNetworkType() instanceof DecisionAnalysisNetworkType))
+		{
+			throw new NotEvaluableNetworkException("Network " + probNet.getName() + " cannot be evaluated with DSD because it is not a DAN.");
+		}
 	}
 	
 	private boolean useCache = true;
@@ -167,7 +178,7 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 				List<TablePotential> potentials = new ArrayList<>();
 				potentials.add(conditionalProb);
 				potentials.add(globalUtility);
-				globalUtility = DiscretePotentialOperations.multiplyAndMarginalize(potentials, variable);
+				globalUtility = DiscretePotentialOperations.sumOutVariable(variable, potentials).get(0);
 				jointProb = DiscretePotentialOperations.marginalize(jointProb, variable);
 			}
 		} catch (Exception e) {
@@ -176,7 +187,8 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 		}				
 	}
 		
-    private void potentialSizeLogger(Map<Scenario, PartialResult> cache) {
+    @SuppressWarnings("unused")
+	private void potentialSizeLogger(Map<Scenario, PartialResult> cache) {
 		System.out.println(cache.size());
 		long probabilityPotentialSize = 0;
 		Map<Integer, List<Integer>> utilityPotentialSizes = new HashMap<>();
@@ -277,8 +289,8 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 									DiscretePotentialOperations.normalize(conditionalProbability);
 									potentials.add(conditionalProbability);
 									potentials.add(expectedUtility);
-		    						expectedUtility = DiscretePotentialOperations.multiplyAndMarginalize(potentials, revealedVariable);
-		    						evidenceProbability = DiscretePotentialOperations.marginalize(evidenceProbability, revealedVariable);
+		    						expectedUtility = DiscretePotentialOperations.sumOutVariable(revealedVariable, potentials).get(0);
+		    						evidenceProbability = DiscretePotentialOperations.sumOutVariable(revealedVariable, Arrays.asList(evidenceProbability)).get(0);
 								}
 								
 								// Eliminate unobserved variables from utility
@@ -291,10 +303,11 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 									variablesToEliminate.addAll(potential.getVariables());
 									variablesToEliminate.remove(variableToEliminate);
 									List<TablePotential> projectedPotentials = potential.tableProject(new EvidenceCase(), null);
-									TablePotential probability = DiscretePotentialOperations.multiplyAndMarginalize(projectedPotentials, variableToEliminate);
-									projectedPotentials.add(expectedUtility);
-									expectedUtility = DiscretePotentialOperations.multiplyAndMarginalize(projectedPotentials, variableToEliminate);
-									expectedUtility = DiscretePotentialOperations.divide(expectedUtility, probability);
+//									TablePotential probability = DiscretePotentialOperations.multiplyAndMarginalize(projectedPotentials, variableToEliminate);
+//									projectedPotentials.add(expectedUtility);
+//									expectedUtility = DiscretePotentialOperations.multiplyAndMarginalize(projectedPotentials, variableToEliminate);
+									List<TablePotential> marginalizedPotentialsProbability = DiscretePotentialOperations.sumOutVariable(variableToEliminate, projectedPotentials);
+									expectedUtility = marginalizedPotentialsProbability.get(0);
 								}
 							}
 							for(int j = 0; j<evidenceProbability.values.length;++j)
@@ -310,11 +323,15 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 						List<Variable> potentialVariables = resolvedStates.get(0).getExpectedUtility().getVariables();
 						potentialVariables.add(asymmetricObservedVariable);
 						TablePotential expectedUtility = new TablePotential(potentialVariables, PotentialRole.UTILITY);
+						expectedUtility.interventions = new Intervention[expectedUtility.getTableSize()];
 						for(int i=0; i<resolvedStates.size(); ++i)
 						{
 							TablePotential newExpectedUtility = resolvedStates.get(i).getExpectedUtility();
-							for(int j=0; j<newExpectedUtility.values.length;++j)
-								expectedUtility.values[i] = newExpectedUtility.values[j];
+							for(int j=0; j<newExpectedUtility.getTableSize();++j)
+							{
+								expectedUtility.values[i*newExpectedUtility.getTableSize()+j] = newExpectedUtility.values[j];
+								expectedUtility.interventions[i*newExpectedUtility.getTableSize()+j] = newExpectedUtility.interventions[j];
+							}
 						}
 						List<Variable> variables = expectedUtility.getVariables();
 						Collections.sort(variables);
@@ -328,9 +345,10 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 		    			{
 		        			List<DecompositionGraphNode> resolvedStates = new ArrayList<>();
 		        			Variable decisionVariable = nextDecision.getVariable();
-	    					for(int i=0; i< decisionVariable.getNumStates() ; ++i)
+		        			State[] decisionStates = decisionVariable.getStates();
+	    					for(int i=0; i< decisionStates.length ; ++i)
 							{
-								State state = decisionVariable.getStates()[i];
+								State state = decisionStates[i];
 								//System.out.println(decisionVariable.getName() + "=" + state.getName());
 			    				root = new DecompositionGraphNode(decisionVariable, i);
 			    				root.setParent(parentNode);
@@ -343,28 +361,29 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 		    					decisionlessProbNet.removeNode(decisionNode);
 		    					DecompositionGraphNode node = resolve(decisionlessProbNet, originalProbNet, root);
 		    					TablePotential expectedUtility = node.getExpectedUtility();
-								TablePotential evidenceJointProbability = node.getScenarioProbability();
+								TablePotential evidenceProbability = node.getScenarioProbability();
 		    					for(Node revealedNode : revealedNodes)
 		    					{
 		    						Variable revealedVariable = revealedNode.getVariable();
 									List<TablePotential> potentials = new ArrayList<>();
 									//TablePotential marginalProbability = getMarginalProbability(revealedVariable, originalProbNet, root, alwaysObservedVariables);
-									List<Variable> potentialVariables = evidenceJointProbability.getVariables();
+									List<Variable> potentialVariables = evidenceProbability.getVariables();
 									int index = potentialVariables.indexOf(revealedVariable);
 									if(index!=-1)
 									{
 										potentialVariables.set(index, potentialVariables.get(0));
 										potentialVariables.set(0, revealedVariable);
-										TablePotential conditionalProbability = DiscretePotentialOperations.reorder(evidenceJointProbability, potentialVariables);
+										TablePotential conditionalProbability = DiscretePotentialOperations.reorder(evidenceProbability, potentialVariables);
 										DiscretePotentialOperations.normalize(conditionalProbability);
 										potentials.add(conditionalProbability);
 										potentials.add(expectedUtility);
-			    						expectedUtility = DiscretePotentialOperations.multiplyAndMarginalize(potentials, revealedVariable);
-			    						evidenceJointProbability = DiscretePotentialOperations.marginalize(evidenceJointProbability, revealedVariable);
+			    						expectedUtility = DiscretePotentialOperations.sumOutVariable(revealedVariable, potentials).get(0);
+			    						List<TablePotential> marginalizedPotentials = DiscretePotentialOperations.sumOutVariable(revealedVariable, Arrays.asList(evidenceProbability)); 
+			    						evidenceProbability = (!marginalizedPotentials.isEmpty())? marginalizedPotentials.get(0) : new TablePotential(new ArrayList<Variable>(), PotentialRole.JOINT_PROBABILITY);
 									}
 		    						//expectedUtility = DiscretePotentialOperations.divide(expectedUtility, marginalProbability);
 		    					}
-								root.setScenarioProbability(evidenceJointProbability);
+								root.setScenarioProbability(evidenceProbability);
 		    					// Make sure always observed variables are in all potentials
 	    						if(!expectedUtility.getVariables().containsAll(alwaysObservedVariables))
 	    						{
@@ -374,12 +393,16 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 	    									potentialVariables.add(alwaysObservedVariable);
 	    							
 	    							double[] originalValues = expectedUtility.values; 
+	    							Intervention[] originalInterventions = expectedUtility.interventions; 
 	    							expectedUtility = new TablePotential(potentialVariables, expectedUtility.getPotentialRole());
 	    							int ind=0;
-	    							while(ind<expectedUtility.values.length)
+	    							while(ind<expectedUtility.getTableSize())
 	    							{
 	    								for(int j=0; j<originalValues.length;++j)
+	    								{
 	    									expectedUtility.values[ind++] = originalValues[j];
+	    									expectedUtility.interventions[ind++] = originalInterventions[j];
+	    								}
 	    							}
 	    						}
 								List<Variable> variables = expectedUtility.getVariables();
@@ -390,12 +413,42 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 		    				}
 	    					// Join by maximization
 		    				TablePotential expectedUtility = resolvedStates.get(0).getExpectedUtility();
+		    				List<List<State>> optimalStates = new ArrayList<>();
+		    				List<List<Intervention>> optimalInterventions = new ArrayList<>();
+		    				for(int j=0; j<expectedUtility.values.length;++j)
+	    					{
+		    					optimalStates.add(new ArrayList<State>());
+		    					optimalStates.get(j).add(decisionStates[0]);
+		    					optimalInterventions.add(new ArrayList<Intervention>());
+		    					optimalInterventions.get(j).add(expectedUtility.interventions != null? expectedUtility.interventions[j] : null);
+	    					}
 		    				for(int i=1; i<resolvedStates.size(); ++i)
 		    				{
+		    					State decisionState = decisionStates[i];
 		    					TablePotential newExpectedUtility = resolvedStates.get(i).getExpectedUtility();
 		    					for(int j=0; j<expectedUtility.values.length;++j)
-		    						expectedUtility.values[j] = newExpectedUtility.values[j] > expectedUtility.values[j]? newExpectedUtility.values[j] : expectedUtility.values[j];
+		    					{
+		    						if(newExpectedUtility.values[j] >= expectedUtility.values[j])
+		    						{
+		    							if(newExpectedUtility.values[j] > expectedUtility.values[j])
+		    							{
+		    								optimalStates.set(j, new ArrayList<State>());
+		    								optimalInterventions.set(j, new ArrayList<Intervention>());
+		    							}
+		    							expectedUtility.values[j] =  newExpectedUtility.values[j];
+		    							optimalStates.get(j).add(decisionState);
+		    							optimalInterventions.get(j).add(newExpectedUtility.interventions != null ? newExpectedUtility.interventions[j] : null);
+		    						}
+		    					}
 		    				}
+		    				if(expectedUtility.interventions == null)
+		    				{
+		    					expectedUtility.interventions = new Intervention[expectedUtility.getTableSize()];
+		    				}
+		    				for(int j=0; j<expectedUtility.values.length;++j)
+	    					{
+		    					expectedUtility.interventions[j] = (optimalInterventions.get(j).get(0) != null)? new Intervention(decisionVariable, optimalStates.get(j), optimalInterventions.get(j)) : new Intervention(decisionVariable, optimalStates.get(j));
+	    					}
 		    				resolvedDecisions.add(expectedUtility);
 		    			}
 		    			//  Join by maximization
@@ -404,7 +457,13 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 						{
 							TablePotential newExpectedUtility = resolvedDecisions.get(i);
 							for(int j=0; j<expectedUtility.values.length;++j)
-								expectedUtility.values[j] = newExpectedUtility.values[j] > expectedUtility.values[j]? newExpectedUtility.values[j] : expectedUtility.values[j];
+							{
+								if(newExpectedUtility.values[j] > expectedUtility.values[j])
+								{
+									expectedUtility.values[j] =  newExpectedUtility.values[j];
+									expectedUtility.interventions[j] = newExpectedUtility.interventions[j];
+								}
+							}
 						}
 						root.setExpectedUtility(expectedUtility);
 		    		}
@@ -617,13 +676,6 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 		return asymmetricObservableNodes;
 	}
 
-	private static Potential buildOptimalStrategyTree(VariableElimination variableElimination,
-			ProbNet probNet) throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		// TODO Auto-generated method stub
-		List<Node> decisionSequence = ProbNetOperations.getDecisionSequence(probNet);
-		return variableElimination.getGlobalUtility();
-	}
-
 	private List<Node> applyRestrictionsAndReveal(ProbNet probNet, Node node, State state)
 			throws Exception    {
 
@@ -655,6 +707,8 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
                 
                     if(nonRestrictedStates.isEmpty ())
                     {
+                    	// Remove link between restricting node and restricted node
+                    	probNet.removeLink(link);
                         // Remove destination node and its descendants!
                         Stack<Node> disposableNodes = new Stack<> ();
                         disposableNodes.push (destinationNode);
@@ -664,8 +718,7 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
                             // If it's a decision node, check if there is another 
                             // path to it from another decision
                             if(disposableNode.getNodeType() != NodeType.DECISION ||
-                                    disposableNode == destinationNode || 
-                                    !ProbNetOperations.hasAnotherPredecessorDecision(disposableNode, destinationNode, probNet))
+                                !ProbNetOperations.hasPredecessorDecision(disposableNode, probNet))
                             {
                                 for(Node descendant : disposableNode.getChildren ())
                                 {
@@ -771,8 +824,9 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 	@Override
 	public Intervention getOptimalStrategy() throws IncompatibleEvidenceException,
 			UnexpectedInferenceException {
-		// TODO Auto-generated method stub
-		return null;
+		if(!isResolved)
+			resolve();		
+		return globalUtility.interventions[0];
 	}    	
 	
 }
