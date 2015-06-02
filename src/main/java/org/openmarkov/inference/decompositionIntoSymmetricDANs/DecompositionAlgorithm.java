@@ -728,7 +728,7 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
                             }
                         }
                         
-                    }else if(nonRestrictedStates.size () == 1) 
+                    }else if(nonRestrictedStates.size () == 1 && destinationNode.getNodeType() != NodeType.DECISION) 
                     {
                     	// Remove variables with a single state
                     	State remainingState = nonRestrictedStates.get (0);
