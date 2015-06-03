@@ -393,15 +393,18 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 	    									potentialVariables.add(alwaysObservedVariable);
 	    							
 	    							double[] originalValues = expectedUtility.values; 
-	    							Intervention[] originalInterventions = expectedUtility.interventions; 
+	    							Intervention[] originalInterventions = expectedUtility.interventions;
 	    							expectedUtility = new TablePotential(potentialVariables, expectedUtility.getPotentialRole());
+	    							if(originalInterventions != null)
+	    								expectedUtility.interventions = new Intervention[expectedUtility.getTableSize()];
 	    							int ind=0;
 	    							while(ind<expectedUtility.getTableSize())
 	    							{
 	    								for(int j=0; j<originalValues.length;++j)
 	    								{
 	    									expectedUtility.values[ind++] = originalValues[j];
-	    									expectedUtility.interventions[ind++] = originalInterventions[j];
+	    									if(originalInterventions != null)
+	    										expectedUtility.interventions[ind++] = originalInterventions[j];
 	    								}
 	    							}
 	    						}
