@@ -647,11 +647,14 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 		List<Node> dominatedDecisions = new ArrayList<>();
 		for (int i=0; i<decisionNodes.size(); ++i) {
 			Node nodeA = decisionNodes.get(i);
-			for (int j=0; j<decisionNodes.size(); ++j) {
-				Node nodeB = decisionNodes.get(j);
-				if (nodeA != nodeB
-						&& revealedNodes.get(i).containsAll(revealedNodes.get(j)))
-					dominatedDecisions.add(nodeB);
+			if(!revealedNodes.get(i).isEmpty())
+			{
+				for (int j=0; j<decisionNodes.size(); ++j) {
+					Node nodeB = decisionNodes.get(j);
+					if (nodeA != nodeB
+							&& revealedNodes.get(i).containsAll(revealedNodes.get(j)))
+						dominatedDecisions.add(nodeB);
+				}
 			}
 		}
 		decisionNodes.removeAll(dominatedDecisions);
