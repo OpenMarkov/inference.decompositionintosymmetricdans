@@ -22,7 +22,6 @@ import java.util.Stack;
 
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
-import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
@@ -165,7 +164,7 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 		cache = new HashMap<>();
 		restrictedVariablePool = new ArrayList<>();
 		//probNet = BasicOperations.removeSuperValueNodes(probNet, new EvidenceCase());
-		DecompositionGraphNode root = resolve (probNet, probNet, null);
+		DecompositionGraphNode root = resolve (probNet, null);
 		//potentialSizeLogger(cache);
 		globalUtility = root.getExpectedUtility();
 		try {
@@ -230,7 +229,7 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
      * @param probNet
      * @return
      */    
-    private DecompositionGraphNode resolve (ProbNet probNet, ProbNet originalProbNet, DecompositionGraphNode parentNode)
+    private DecompositionGraphNode resolve (ProbNet probNet, DecompositionGraphNode parentNode)
     {
     	DecompositionGraphNode root = null;
     	try
@@ -241,6 +240,7 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 
 				List<Node> alwaysObservedNodes = ProbNetOperations.getAlwaysObservedVariables (probNet);
 				List<Variable> alwaysObservedVariables = ProbNet.getVariables(alwaysObservedNodes);
+				alwaysObservedVariables.removeAll(scenario.variables);
 
 				if(ProbNetOperations.hasStructuralAsymmetry(probNet) || ProbNetOperations.hasOrderAsymmetry(probNet))
 		    	{
@@ -265,13 +265,12 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 							root = new DecompositionGraphNode(asymmetricObservedVariable, i);
 							root.setParent(parentNode);
 		    				ProbNet nextProbNet = probNet.copy();
-	    					Node asymmetricObservedNode =  nextProbNet.getNode(asymmetricObservedVariable);
-	    					// Project potentials depending on decision to this particular state
-	    					projectPotentials(asymmetricObservedNode, state);
+	    					// Project potentials depending on the value assigned to the always-observed variable in this scenario
+	    					projectPotentials(nextProbNet, asymmetricObservedVariable, state);
 	    					// 	Reveal, apply restrictions and prune model
-	    					List<Node> revealedNodes = applyRestrictionsAndReveal(nextProbNet, asymmetricObservedNode, state);
-	    					nextProbNet.removeNode(asymmetricObservedNode);
-							DecompositionGraphNode node = resolve(nextProbNet, originalProbNet, root);
+	    					List<Node> revealedNodes = instantiate(nextProbNet, asymmetricObservedVariable, state);
+	    					//nextProbNet.removeNode(nextProbNet.getNode(asymmetricObservedVariable));
+	    					DecompositionGraphNode node = resolve(nextProbNet, root);
 							TablePotential expectedUtility = node.getExpectedUtility();
 							TablePotential evidenceProbability = node.getScenarioProbability();
 							for(Node revealedNode : revealedNodes)
@@ -311,7 +310,11 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 								}
 							}
 							for(int j = 0; j<evidenceProbability.values.length;++j)
+							{
+								if(newEvidenceProbability.values.length <=i+j*asymmetricObservedVariable.getNumStates())
+									System.out.println("WTH");
 								newEvidenceProbability.values[i+j*asymmetricObservedVariable.getNumStates()]=evidenceProbability.values[j];
+							}
 							List<Variable> variables = expectedUtility.getVariables();
 							Collections.sort(variables);
 							expectedUtility = DiscretePotentialOperations.reorder(expectedUtility, variables);
@@ -355,11 +358,11 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 			    				ProbNet decisionlessProbNet = probNet.copy();
 		    					Node decisionNode =  decisionlessProbNet.getNode(decisionVariable);
 		    					// Project potentials depending on decision to this particular state
-		    					projectPotentials(decisionNode, state);
+		    					projectPotentials(decisionlessProbNet, decisionVariable, state);
 		    					// 	Reveal, apply restrictions and prune model
-		    					List<Node> revealedNodes = applyRestrictionsAndReveal(decisionlessProbNet, decisionNode, state);
+		    					List<Node> revealedNodes = instantiate(decisionlessProbNet, decisionVariable, state);
 		    					decisionlessProbNet.removeNode(decisionNode);
-		    					DecompositionGraphNode node = resolve(decisionlessProbNet, originalProbNet, root);
+		    					DecompositionGraphNode node = resolve(decisionlessProbNet, root);
 		    					TablePotential expectedUtility = node.getExpectedUtility();
 								TablePotential evidenceProbability = node.getScenarioProbability();
 		    					for(Node revealedNode : revealedNodes)
@@ -483,7 +486,7 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 					Collections.sort(variables);
 					expectedUtility = DiscretePotentialOperations.reorder(expectedUtility, variables);
 		    		root.setExpectedUtility(expectedUtility);
-	    			root.setScenarioProbability(getScenarioProbability(originalProbNet, probNet, root, alwaysObservedVariables, getScenarioMap(parentNode)));
+	    			root.setScenarioProbability(getScenarioProbability(probNet, alwaysObservedVariables, scenario));
 		    	}
 				if(useCache)
 					cache.put(scenario, new PartialResult(root.getExpectedUtility(), root.getScenarioProbability()));
@@ -504,85 +507,22 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
         return root;
     }
     
-    private TablePotential getScenarioProbability(ProbNet originalProbNet, ProbNet probNet, DecompositionGraphNode node, List<Variable> alwaysObservedVariables, HashMap<Variable, Integer> scenarioMap) throws Exception
+    private TablePotential getScenarioProbability(ProbNet probNet, List<Variable> conditioningVariables, Scenario scenario) throws Exception
     {
-    	List<Variable> potentialVariables = new ArrayList<>(alwaysObservedVariables);
-    	TablePotential jointProbability = new TablePotential(potentialVariables, PotentialRole.CONDITIONAL_PROBABILITY);
- 		int[] offsets = jointProbability.getOffsets();
- 		int[] dimensions = jointProbability.getDimensions();
-		List<Potential> parentPotentials = getScenarioPotentials(originalProbNet, node.getParent());
-		
-		// Create list of potentials of always observed variables
-		for(Variable alwaysObservedVariable : alwaysObservedVariables)
+		EvidenceCase evidence = new EvidenceCase();
+		for(int i=0; i<scenario.variables.size();++i)
 		{
-			Node alwaysObservedNode = originalProbNet.getNode(alwaysObservedVariable);
-			if(alwaysObservedNode == null)
-			{
-				alwaysObservedNode = probNet.getNode(alwaysObservedVariable);
-				if(alwaysObservedNode == null)
-					alwaysObservedNode = probNet.getNode(alwaysObservedVariable.getName());
-			}
-			parentPotentials.addAll(alwaysObservedNode.getPotentials());
+			evidence.addFinding(new Finding(scenario.variables.get(i), scenario.states.get(i)));
 		}
-		// Create list of unobserved variables
-		Set<Variable> unobservedVariables = new HashSet<>();
-		for(Potential potential : parentPotentials)
+		List<TablePotential> projectedPotentials = new ArrayList<>();
+		for(Potential potential : probNet.getPotentials())
 		{
-			unobservedVariables.addAll(potential.getVariables());
+			if(!potential.isUtility())
+				projectedPotentials.addAll(potential.tableProject(evidence, null));
 		}
-		unobservedVariables.removeAll(alwaysObservedVariables);
-		unobservedVariables.removeAll(scenarioMap.keySet());
-		if(unobservedVariables.isEmpty())
-		{
-			// if there are no unobserved variables, the probability of this
-			// scenario is just the multiplication of the conditional
-			// probabilities of observed variables
-			for(int i=0; i<jointProbability.values.length; ++i)
-			{
-				for(int j=0;j<potentialVariables.size();++j)
-					scenarioMap.put(potentialVariables.get(j), (i/offsets[j]) % dimensions[j]);
-				double probability = 1;
-				for(Potential potential : parentPotentials)
-				{
-					probability *= potential.getProbability(scenarioMap);
-				}
-				jointProbability.values[i] = probability;
-			}
-		}else
-		{
-			// if there are unobserved variables, they are summed out
-			// the probability of this scenario is the multiplication of the conditional
-			// probabilities of observed and unobserved variables 
+		TablePotential scenarioProbability = DiscretePotentialOperations.multiplyAndMarginalize(projectedPotentials, conditioningVariables);
+		return scenarioProbability;
 
-			List<Variable> unobservedVariableList = new ArrayList<>(unobservedVariables);
-			for(Variable unobservedVariable : unobservedVariableList)
-			{
-				parentPotentials.addAll(originalProbNet.getNode(unobservedVariable).getPotentials());
-			}
-			int[] unobservedDimensions = TablePotential.calculateDimensions(unobservedVariableList);
-			int[] unobservedOffsets = TablePotential.calculateOffsets(unobservedDimensions);
-			int numConfigurations = TablePotential.computeTableSize(unobservedVariableList);
-			for(int i=0; i<jointProbability.values.length; ++i)
-			{
-				for(int j=0;j<potentialVariables.size();++j)
-					scenarioMap.put(potentialVariables.get(j), (i/offsets[j]) % dimensions[j]);
-				double totalProbability = 0;
-				for(int k=0; k<numConfigurations; ++k)
-				{
-					for(int j=0;j<unobservedVariableList.size();++j)
-						scenarioMap.put(unobservedVariableList.get(j), (k/unobservedOffsets[j]) % unobservedDimensions[j]);
-					double probability = 1;
-					for(Potential potential : parentPotentials)
-					{
-
-						probability *= potential.getProbability(scenarioMap);
-					}
-					totalProbability += probability;
-				}
-				jointProbability.values[i] = totalProbability;
-			}
-		}
-		return jointProbability;
     }
 
 	private HashMap<Variable,Integer> getScenarioMap(DecompositionGraphNode parentNode)
@@ -597,35 +537,23 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 		return scenarioMap;
 	}
 
-	private List<Potential> getScenarioPotentials(ProbNet probNet, DecompositionGraphNode node) {
-		List<Potential> parentPotentials = new ArrayList<>(); 
-		DecompositionGraphNode currentNode = node;
-		while(currentNode != null)
-		{
-			Node asymmetricNode = probNet.getNode(currentNode.getAsymmetricVariable());
-			if(asymmetricNode == null)
-			{
-				try {
-					asymmetricNode = probNet.getNode(currentNode.getAsymmetricVariable().getName());
-				} catch (NodeNotFoundException e) {
-				}
-			}
-			List<Potential> potentials = asymmetricNode.getPotentials();
-			if(potentials !=null && !potentials.isEmpty())
-				parentPotentials.add(potentials.get(0));
-			currentNode = currentNode.getParent();
-		}
-		return parentPotentials;
-	}
-
-	private static void projectPotentials(Node decisionNode, State state)
+	/**
+	 * Project potentials where this variable appears.
+	 * @param probNet
+	 * @param variable
+	 * @param state
+	 * @throws InvalidStateException
+	 * @throws IncompatibleEvidenceException
+	 * @throws NonProjectablePotentialException
+	 * @throws WrongCriterionException
+	 */
+	private static void projectPotentials(ProbNet probNet, Variable variable, State state)
 			throws InvalidStateException, IncompatibleEvidenceException,
 			NonProjectablePotentialException, WrongCriterionException {
 		
     	EvidenceCase decisionEvidence = new EvidenceCase();
-    	ProbNet probNet = decisionNode.getProbNet();
-		decisionEvidence.addFinding(new Finding(decisionNode.getVariable(), state));
-		for(Potential potential : probNet.getPotentials(decisionNode.getVariable()))
+    	decisionEvidence.addFinding(new Finding(variable, state));
+		for(Potential potential : probNet.getPotentials(variable))
 		{
 			List<TablePotential> projectedPotentials = potential.tableProject(decisionEvidence, null);
 			probNet.getNode(potential.getConditionedVariable()).setPotential(projectedPotentials.get(0));
@@ -682,11 +610,19 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 		return asymmetricObservableNodes;
 	}
 
-	private List<Node> applyRestrictionsAndReveal(ProbNet probNet, Node node, State state)
+	/**
+	 * Applies restrictions, reveals and removes totally restricted nodes (and descendants)
+	 * @param probNet
+	 * @param node
+	 * @param state
+	 * @return
+	 * @throws Exception
+	 */
+	private List<Node> instantiate(ProbNet probNet, Variable variable, State state)
 			throws Exception    {
 
+		Node node = probNet.getNode(variable);
     	List<Node> revealedVariables = new ArrayList<>();
-		
 		for (Link<Node> link : node.getLinks ())
         {
             if(link.getNode1 ().equals (node)) // Our node is the source node
@@ -738,9 +674,9 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
                     {
                     	// Remove variables with a single state
                     	State remainingState = nonRestrictedStates.get (0);
-                    	projectPotentials(destinationNode, remainingState);
+                    	projectPotentials(probNet, destinationNode.getVariable(), remainingState);
                     	// Apply restrictions and reveal
-                        List<Node> additionalRevealedVariables = applyRestrictionsAndReveal(probNet, destinationNode, remainingState);
+                        List<Node> additionalRevealedVariables = instantiate(probNet, destinationNode.getVariable(), remainingState);
                         revealedVariables.addAll(additionalRevealedVariables);
                         probNet.removeNode (destinationNode);
                     }else if(nonRestrictedStates.size () < restrictedVariableStates.length)
@@ -762,7 +698,15 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
                     }
                 }
             }
-         } 
+         }
+		// Make sure we have removed all outgoing links from this node
+		for (Link<Node> link : node.getLinks ())
+        {
+			if(link.getNode1 ().equals (node)) // Our node is the source node
+            {
+				probNet.removeLink(link);
+            }
+        }
 		return revealedVariables;
     }
 
