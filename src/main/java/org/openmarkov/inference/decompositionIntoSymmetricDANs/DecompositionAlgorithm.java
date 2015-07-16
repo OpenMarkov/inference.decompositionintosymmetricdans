@@ -264,13 +264,12 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 							//System.out.println(asymmetricObservedVariable.getName() + "=" + state.getName());
 							root = new DecompositionGraphNode(asymmetricObservedVariable, i);
 							root.setParent(parentNode);
-		    				ProbNet nextProbNet = probNet.copy();
+		    				ProbNet instantiatedNet = probNet.copy();
 	    					// Project potentials depending on the value assigned to the always-observed variable in this scenario
-	    					projectPotentials(nextProbNet, asymmetricObservedVariable, state);
+	    					projectPotentials(instantiatedNet, asymmetricObservedVariable, state);
 	    					// 	Reveal, apply restrictions and prune model
-	    					List<Node> revealedNodes = instantiate(nextProbNet, asymmetricObservedVariable, state);
-	    					//nextProbNet.removeNode(nextProbNet.getNode(asymmetricObservedVariable));
-	    					DecompositionGraphNode node = resolve(nextProbNet, root);
+	    					List<Node> revealedNodes = instantiate(instantiatedNet, asymmetricObservedVariable, state);
+	    					DecompositionGraphNode node = resolve(instantiatedNet, root);
 							TablePotential expectedUtility = node.getExpectedUtility();
 							TablePotential evidenceProbability = node.getScenarioProbability();
 							for(Node revealedNode : revealedNodes)
@@ -355,14 +354,14 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 								//System.out.println(decisionVariable.getName() + "=" + state.getName());
 			    				root = new DecompositionGraphNode(decisionVariable, i);
 			    				root.setParent(parentNode);
-			    				ProbNet decisionlessProbNet = probNet.copy();
-		    					Node decisionNode =  decisionlessProbNet.getNode(decisionVariable);
+			    				ProbNet instantiatedNet = probNet.copy();
+		    					Node decisionNode =  instantiatedNet.getNode(decisionVariable);
 		    					// Project potentials depending on decision to this particular state
-		    					projectPotentials(decisionlessProbNet, decisionVariable, state);
+		    					projectPotentials(instantiatedNet, decisionVariable, state);
 		    					// 	Reveal, apply restrictions and prune model
-		    					List<Node> revealedNodes = instantiate(decisionlessProbNet, decisionVariable, state);
-		    					decisionlessProbNet.removeNode(decisionNode);
-		    					DecompositionGraphNode node = resolve(decisionlessProbNet, root);
+		    					List<Node> revealedNodes = instantiate(instantiatedNet, decisionVariable, state);
+		    					instantiatedNet.removeNode(decisionNode);
+		    					DecompositionGraphNode node = resolve(instantiatedNet, root);
 		    					TablePotential expectedUtility = node.getExpectedUtility();
 								TablePotential evidenceProbability = node.getScenarioProbability();
 		    					for(Node revealedNode : revealedNodes)
@@ -627,6 +626,9 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
         {
             if(link.getNode1 ().equals (node)) // Our node is the source node
             {
+            	// Remove link 
+            	probNet.removeLink(link);
+
             	// Reveal nodes
                 Node destinationNode = link.getNode2 ();
                 if(destinationNode.getNodeType () == NodeType.CHANCE)
@@ -635,8 +637,25 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
                     {
                         if (link.getRevealingStates ().contains (state))
                         {
+                        	List<Node> predecessorDecisions = ProbNetOperations.getPredecessorDecisions(destinationNode, probNet);
+                        	// If it has predecessor decisions, do not reveal it yet, but add revealing links
+                        	// from every predecessor decision to the node
+                        	if(predecessorDecisions.isEmpty())
+                        	{
+                        		destinationNode.setAlwaysObserved (true);
+                                revealedVariables.add(destinationNode);
+
+                        	}else
+                        	{
+                        		for(Node predecessorDecision : predecessorDecisions)
+                        		{
+                        			Link<Node> revealingArc = probNet.addLink(predecessorDecision, destinationNode, true);
+                        			State[] predecessorDecisionStates = predecessorDecision.getVariable().getStates();
+                        			for(int i=0; i<predecessorDecisionStates.length;++i)
+                        				revealingArc.addRevealingState(predecessorDecisionStates[i]);
+                        		}
+                        	}
                             destinationNode.setAlwaysObserved (true);
-                            revealedVariables.add(destinationNode);
                         }
                     }
                 }
@@ -649,8 +668,6 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
                 
                     if(nonRestrictedStates.isEmpty ())
                     {
-                    	// Remove link between restricting node and restricted node
-                    	probNet.removeLink(link);
                         // Remove destination node and its descendants!
                         Stack<Node> disposableNodes = new Stack<> ();
                         disposableNodes.push (destinationNode);
