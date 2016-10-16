@@ -474,18 +474,8 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 		    		}
 		    	}else // DAN is symmetric
 		    	{
-		    		root = new DecompositionGraphNode();
-		    		root.setParent(parentNode);
-		    		VariableElimination variableElimination = new VariableElimination(probNet);
-		    		variableElimination.setConditioningVariables(alwaysObservedVariables);
-		    		// TODO build the optimal strategy tree
-		    		//Potential optimalStrategy = buildOptimalStrategyTree(variableElimination, probNet);
-		    		TablePotential expectedUtility = variableElimination.getGlobalUtility();
-					List<Variable> variables = expectedUtility.getVariables();
-					Collections.sort(variables);
-					expectedUtility = DiscretePotentialOperations.reorder(expectedUtility, variables);
-		    		root.setExpectedUtility(expectedUtility);
-	    			root.setScenarioProbability(getScenarioProbability(probNet, alwaysObservedVariables, scenario));
+		    		root = resolveSymmetricDAN(probNet, parentNode, scenario,
+							alwaysObservedVariables);
 		    	}
 				if(useCache)
 					cache.put(scenario, new PartialResult(root.getExpectedUtility(), root.getScenarioProbability()));
@@ -505,6 +495,27 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
     	//System.out.println(root.toString());
         return root;
     }
+
+	private DecompositionGraphNode resolveSymmetricDAN(ProbNet probNet,
+			DecompositionGraphNode parentNode, Scenario scenario,
+			List<Variable> alwaysObservedVariables)
+			throws NotEvaluableNetworkException, IncompatibleEvidenceException,
+			UnexpectedInferenceException, Exception {
+		DecompositionGraphNode root;
+		root = new DecompositionGraphNode();
+		root.setParent(parentNode);
+		VariableElimination variableElimination = new VariableElimination(probNet);
+		variableElimination.setConditioningVariables(alwaysObservedVariables);
+		// TODO build the optimal strategy tree
+		//Potential optimalStrategy = buildOptimalStrategyTree(variableElimination, probNet);
+		TablePotential expectedUtility = variableElimination.getGlobalUtility();
+		List<Variable> variables = expectedUtility.getVariables();
+		Collections.sort(variables);
+		expectedUtility = DiscretePotentialOperations.reorder(expectedUtility, variables);
+		root.setExpectedUtility(expectedUtility);
+		root.setScenarioProbability(getScenarioProbability(probNet, alwaysObservedVariables, scenario));
+		return root;
+	}
     
     private TablePotential getScenarioProbability(ProbNet probNet, List<Variable> conditioningVariables, Scenario scenario) throws Exception
     {
