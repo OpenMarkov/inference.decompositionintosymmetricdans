@@ -161,7 +161,7 @@ public class DANOperations {
      * @param probNet network
      * @return list of possible next decisions
      */
-    private static List<Node> getNextDecisions(ProbNet probNet) {
+    public static List<Node> getNextDecisions(ProbNet probNet) {
         List<Node> decisionNodes = ProbNetOperations.getParentlessDecisions(probNet);
         // Check if the nodes revealed by a decision node are the subset of another
         // In that case we don't need to consider them as valid orders
@@ -217,11 +217,42 @@ public class DANOperations {
     }
 
     /**
-     * Returns true if the probNet has any type of asymmetry.
+     * Returns true if the probNet is symmetric.
      * @param probNet network
      */
-    public static boolean hasAsymmetry(ProbNet probNet) {
-        return (ProbNetOperations.hasStructuralAsymmetry(probNet) || ProbNetOperations.hasOrderAsymmetry(probNet));
+    public static boolean isSymmetric(ProbNet probNet) {
+        return !(ProbNetOperations.hasStructuralAsymmetry(probNet) || ProbNetOperations.hasOrderAsymmetry(probNet));
     }
 
+    /**
+     * Get always observed variables in the network
+     * @param probNet
+     * @return
+     */
+    public static List<Variable> getAlwaysObservedVariables (ProbNet probNet)
+    {
+        List<Variable> alwaysObservedVariables = new ArrayList<> ();
+        for (Node node : probNet.getNodes ()) {
+            if (node.isAlwaysObserved ()) {
+                alwaysObservedVariables.add (node.getVariable());
+            }
+        }
+        return alwaysObservedVariables;
+    }
+
+    public static List<Variable> getAsymmetricObservableVariables(ProbNet probNet) {
+        List<Variable> asymetricObservableVariables = new ArrayList<> ();
+        for (Node node : probNet.getNodes ()) {
+            if (node.isAlwaysObserved ()) {
+                boolean hasAsymmetry = false;
+                for (Link<Node> link : node.getLinks()) {
+                    hasAsymmetry |= link.getNode1().equals(node) && link.hasRestrictions();
+                }
+                if(hasAsymmetry) {
+                    asymetricObservableVariables.add(node.getVariable());
+                }
+            }
+        }
+        return asymetricObservableVariables;
+    }
 }
