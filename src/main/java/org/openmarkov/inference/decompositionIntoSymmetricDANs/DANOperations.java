@@ -1,21 +1,41 @@
 package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
-import org.openmarkov.core.exception.NodeNotFoundException;
+import org.openmarkov.core.exception.*;
 import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.network.*;
+import org.openmarkov.core.model.network.potential.Potential;
+import org.openmarkov.core.model.network.potential.TablePotential;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Stack;
 
 public class DANOperations {
 
+    /**
+     * Returns an instance of the network in which the variable has taken the value given by the state.
+     * @param originalDAN original network
+     * @param variable variable
+     * @param state state of the variable
+     * @return instantiated network
+     */
     public static ProbNet instantiate(ProbNet originalDAN, Variable variable, State state) {
         ProbNet instantiatedNet = originalDAN.copy ();
+
         Node originalNode = null;
         try {
             originalNode = originalDAN.getNode(variable.getName());
         } catch (NodeNotFoundException e) {
             e.printStackTrace();
+        }
+
+        // If we are instantiating a decision variable we must project potentials for the selected state of the decision
+        if (originalNode != null && originalNode.getNodeType().equals(NodeType.DECISION)) {
+            try {
+                projectPotentials(instantiatedNet, variable, state);
+            } catch (InvalidStateException | IncompatibleEvidenceException | NonProjectablePotentialException | WrongCriterionException e) {
+                e.printStackTrace();
+            }
         }
 
         for (Link<Node> link : originalDAN.getLinks (originalNode))
@@ -43,8 +63,8 @@ public class DANOperations {
                                 {
                                     Link<Node> revealingArc = instantiatedNet.addLink(predecessorDecision, destinationNode, true);
                                     State[] predecessorDecisionStates = predecessorDecision.getVariable().getStates();
-                                    for(int i=0; i<predecessorDecisionStates.length;++i)
-                                        revealingArc.addRevealingState(predecessorDecisionStates[i]);
+                                    for (State predecessorDecisionState : predecessorDecisionStates)
+                                        revealingArc.addRevealingState(predecessorDecisionState);
                                 }
                             }
                         }
@@ -81,27 +101,127 @@ public class DANOperations {
 //                        ProbNet probNetWithoutSingleStateVariable = probNetCopy.copy ();
 //                        probNetWithoutSingleStateVariable.removeNode (probNetWithoutSingleStateVariable.getNode (destinationNode.getVariable ()));
 //                        probNetCopy = applyRestrictionsAndReveal(probNetWithoutSingleStateVariable, destinationNode, nonRestrictedStates.get (0), originalProbNet);
-                    }else if(nonRestrictedStates.size () < restrictedVariableStates.length)
-                    {
+                    } else if(nonRestrictedStates.size () < restrictedVariableStates.length) {
                         // At least one of the states of the destination originalNode is restricted.
                         // Make a copy of the variable and remove the restricted states
                         State[] unrestrictedStates = nonRestrictedStates.toArray (new State[0]);
                         Variable restrictedVariable = new Variable (destinationNode.getVariable ().getName (), unrestrictedStates);
                         restrictedVariable.setVariableType (destinationNode.getVariable ().getVariableType ());
                         destinationNode.setVariable(restrictedVariable);
-                    }else
-                    {
-                        // No state restricted, leave destinationNode as it is
                     }
                 }
             }
         }
 
-        instantiatedNet.removeNode (instantiatedNet.getNode (originalNode.getVariable ()));
+        instantiatedNet.removeNode(instantiatedNet.getNode(originalNode.getVariable()));
         return instantiatedNet;
     }
 
-    public static ProbNet prioritize(ProbNet dan, Variable decisionVariable) {
-        return null;
+    /**
+     * Returns one instance of the network for each state of the variable.
+     * In each instance the variable has taken one of its possible states.
+     * @param originalDAN original network
+     * @param variable variable
+     * @return list of instantiated networks
+     */
+    public static List<ProbNet> instantiate(ProbNet originalDAN, Variable variable) {
+        List<ProbNet> instantiatedNetworks = new ArrayList<>();
+        for (State state : variable.getStates()) {
+            instantiatedNetworks.add(instantiate(originalDAN, variable, state));
+        }
+        return instantiatedNetworks;
     }
+
+    /**
+     * Draws links between decision variable and the other possible decisions (see getNextDecisions)
+     * @param probNet original network
+     * @param decisionVariable priority decision
+     * @return Network with the decision prioritized
+     */
+    public static ProbNet prioritize(ProbNet probNet, Variable decisionVariable) {
+        ProbNet prioritizedNetwork = probNet.copy();
+        try {
+            List<Node> nextDecisions = getNextDecisions(prioritizedNetwork);
+            Variable priorVariable = prioritizedNetwork.getVariable(decisionVariable.getName());
+
+            for (Node decisionNode : nextDecisions) {
+                Variable nextDecisionVariable = decisionNode.getVariable();
+                if (nextDecisionVariable != priorVariable) {
+                    prioritizedNetwork.addLink(priorVariable, nextDecisionVariable, true);
+                }
+            }
+        } catch (NodeNotFoundException e) {
+            e.printStackTrace();
+        }
+        return prioritizedNetwork;
+    }
+
+    /**
+     * Get the decisions that could be made first
+     * @param probNet network
+     * @return list of possible next decisions
+     */
+    private static List<Node> getNextDecisions(ProbNet probNet) {
+        List<Node> decisionNodes = ProbNetOperations.getParentlessDecisions(probNet);
+        // Check if the nodes revealed by a decision node are the subset of another
+        // In that case we don't need to consider them as valid orders
+        List<List<Node>> revealedNodes = new ArrayList<>();
+        for (Node node : decisionNodes) {
+            List<Node> revealedByDecision = new ArrayList<>();
+            for (Link<Node> link : node.getLinks()) {
+                if (link.getNode1().equals(node) && link.hasRevealingConditions()) {
+                    revealedByDecision.add(link.getNode2());
+                }
+            }
+            revealedNodes.add(revealedByDecision);
+        }
+        List<Node> dominatedDecisions = new ArrayList<>();
+        for (int i=0; i<decisionNodes.size(); ++i) {
+            Node nodeA = decisionNodes.get(i);
+            if(!revealedNodes.get(i).isEmpty())
+            {
+                for (int j=0; j<decisionNodes.size(); ++j) {
+                    Node nodeB = decisionNodes.get(j);
+                    if (nodeA != nodeB
+                            && revealedNodes.get(i).containsAll(revealedNodes.get(j)))
+                        dominatedDecisions.add(nodeB);
+                }
+            }
+        }
+        decisionNodes.removeAll(dominatedDecisions);
+
+        return decisionNodes;
+    }
+
+    /**
+     * Project potentials where this variable appears.
+     * @param probNet network
+     * @param variable decision variable
+     * @param state state of the decision
+     * @throws InvalidStateException
+     * @throws IncompatibleEvidenceException
+     * @throws NonProjectablePotentialException
+     * @throws WrongCriterionException
+     */
+    private static void projectPotentials(ProbNet probNet, Variable variable, State state)
+            throws InvalidStateException, IncompatibleEvidenceException,
+            NonProjectablePotentialException, WrongCriterionException {
+
+        EvidenceCase decisionEvidence = new EvidenceCase();
+        decisionEvidence.addFinding(new Finding(variable, state));
+        for(Potential potential : probNet.getPotentials(variable))
+        {
+            List<TablePotential> projectedPotentials = potential.tableProject(decisionEvidence, null);
+            probNet.getNode(potential.getConditionedVariable()).setPotential(projectedPotentials.get(0));
+        }
+    }
+
+    /**
+     * Returns true if the probNet has any type of asymmetry.
+     * @param probNet network
+     */
+    public static boolean hasAsymmetry(ProbNet probNet) {
+        return (ProbNetOperations.hasStructuralAsymmetry(probNet) || ProbNetOperations.hasOrderAsymmetry(probNet));
+    }
+
 }
