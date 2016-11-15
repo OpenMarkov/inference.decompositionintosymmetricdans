@@ -43,7 +43,6 @@ import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.type.DecisionAnalysisNetworkType;
-import org.openmarkov.inference.variableElimination.VariableElimination;
 
 @InferenceAnnotation(name = "DSD")
 public class DecompositionAlgorithm extends InferenceAlgorithm{
@@ -501,19 +500,19 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 			List<Variable> alwaysObservedVariables)
 			throws NotEvaluableNetworkException, IncompatibleEvidenceException,
 			UnexpectedInferenceException, Exception {
-		DecompositionGraphNode root;
-		root = new DecompositionGraphNode();
-		root.setParent(parentNode);
-		VariableElimination variableElimination = new VariableElimination(probNet);
-		variableElimination.setConditioningVariables(alwaysObservedVariables);
-		// TODO build the optimal strategy tree
-		//Potential optimalStrategy = buildOptimalStrategyTree(variableElimination, probNet);
-		TablePotential expectedUtility = variableElimination.getGlobalUtility();
-		List<Variable> variables = expectedUtility.getVariables();
-		Collections.sort(variables);
-		expectedUtility = DiscretePotentialOperations.reorder(expectedUtility, variables);
-		root.setExpectedUtility(expectedUtility);
-		root.setScenarioProbability(getScenarioProbability(probNet, alwaysObservedVariables, scenario));
+		DecompositionGraphNode root = null;
+//		root = new DecompositionGraphNode();
+//		root.setParent(parentNode);
+////		VariableElimination variableElimination = new VariableElimination(probNet);
+////		variableElimination.setConditioningVariables(alwaysObservedVariables);
+//		// TODO build the optimal strategy tree
+//		//Potential optimalStrategy = buildOptimalStrategyTree(variableElimination, probNet);
+////		TablePotential expectedUtility = variableElimination.getGlobalUtility();
+//		List<Variable> variables = expectedUtility.getVariables();
+//		Collections.sort(variables);
+//		expectedUtility = DiscretePotentialOperations.reorder(expectedUtility, variables);
+//		root.setExpectedUtility(expectedUtility);
+//		root.setScenarioProbability(getScenarioProbability(probNet, alwaysObservedVariables, scenario));
 		return root;
 	}
     
@@ -623,7 +622,7 @@ public class DecompositionAlgorithm extends InferenceAlgorithm{
 	/**
 	 * Applies restrictions, reveals and removes totally restricted nodes (and descendants)
 	 * @param probNet
-	 * @param node
+	 * @param variable
 	 * @param state
 	 * @return
 	 * @throws Exception
