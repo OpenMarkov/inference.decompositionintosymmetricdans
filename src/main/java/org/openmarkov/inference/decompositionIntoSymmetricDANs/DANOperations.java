@@ -3,7 +3,9 @@ package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 import org.openmarkov.core.exception.*;
 import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.network.*;
+import org.openmarkov.core.model.network.potential.ExactDistrPotential;
 import org.openmarkov.core.model.network.potential.Potential;
+import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 
 import java.util.ArrayList;
@@ -13,7 +15,10 @@ import java.util.Stack;
 public class DANOperations {
 
     /**
-     * Returns an instance of the network in which the variable has taken the value given by the state.
+     * Returns an instance of the network in which the variable has taken the value given by the state. The links between
+     * the instantiated variable (the node of this variable) and their children are removed and the potentials are projected
+     * for the given state of the variable. The instantiated variable and the links with their parents are maintained in
+     * the instantiated network.
      * @param originalDAN original network
      * @param variable variable
      * @param state state of the variable
@@ -30,7 +35,7 @@ public class DANOperations {
         }
 
         // If we are instantiating a decision variable we must project potentials for the selected state of the decision
-        if (originalNode != null && originalNode.getNodeType().equals(NodeType.DECISION)) {
+        if (originalNode != null /*&& originalNode.getNodeType().equals(NodeType.DECISION)*/) {
             try {
                 projectPotentials(instantiatedNet, variable, state);
             } catch (InvalidStateException | IncompatibleEvidenceException | NonProjectablePotentialException | WrongCriterionException e) {
@@ -38,13 +43,15 @@ public class DANOperations {
             }
         }
 
+        // Get the links of the node in the original network
         for (Link<Node> link : originalDAN.getLinks (originalNode))
         {
-            if(link.getNode1 ().equals (originalNode)) // Our originalNode is the source originalNode
+            if(link.getNode1 ().equals (originalNode)) // Our originalNode is the source originalNode (act as parent)
             {
                 Node destinationNode = instantiatedNet.getNode (link.getNode2 ().getVariable ());
                 // Remove link between restricting originalNode and restricted originalNode
                 instantiatedNet.removeLink(link.getNode1().getVariable(), link.getNode2().getVariable(),true);
+
                 if(destinationNode.getNodeType () == NodeType.CHANCE)
                 {
                     if (link.hasRevealingConditions ())
@@ -113,7 +120,7 @@ public class DANOperations {
             }
         }
 
-        instantiatedNet.removeNode(instantiatedNet.getNode(originalNode.getVariable()));
+        //instantiatedNet.removeNode(instantiatedNet.getNode(originalNode.getVariable()));
         return instantiatedNet;
     }
 
@@ -211,8 +218,22 @@ public class DANOperations {
         decisionEvidence.addFinding(new Finding(variable, state));
         for(Potential potential : probNet.getPotentials(variable))
         {
-            List<TablePotential> projectedPotentials = potential.tableProject(decisionEvidence, null);
-            probNet.getNode(potential.getConditionedVariable()).setPotential(projectedPotentials.get(0));
+            // Project all potentials except the potential of the node
+            if (!probNet.getNode(variable).getPotentials().get(0).equals(potential)) {
+                if (potential instanceof ExactDistrPotential) {
+                    // TODO - Check the projection of the potentials (the potential type must be the same as in the previous network)
+                    List<TablePotential> projectedPotentials = potential.tableProject(decisionEvidence, null);;
+                    List<Variable> newVariables = new ArrayList<>();
+                    newVariables.add(potential.getVariables().get(0));
+                    newVariables.addAll(projectedPotentials.get(0).getVariables());
+                    ExactDistrPotential exactDistrPotential = new ExactDistrPotential(newVariables, PotentialRole.UNSPECIFIED);
+                    exactDistrPotential.setTablePotential(projectedPotentials.get(0));
+                    probNet.getNode(potential.getConditionedVariable()).setPotential(exactDistrPotential);
+                } else {
+                    List<TablePotential> projectedPotentials = potential.tableProject(decisionEvidence, null);
+                    probNet.getNode(potential.getConditionedVariable()).setPotential(projectedPotentials.get(0));
+                }
+            }
         }
     }
 
