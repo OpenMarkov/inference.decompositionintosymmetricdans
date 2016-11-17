@@ -1,6 +1,5 @@
 package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
-
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
@@ -65,23 +64,29 @@ public class DecompositionAlgorithmArticle {
     
     
     /**
-     * @param conditioningVariables
-     * @param asymmetricObservedVariables
+     * @param list1 list of variables
+     * @param list2 list of variables
      * @return Join two list of variables, without duplicates
      */
-    private List<Variable> join(List<Variable> list1,
-			List<Variable> list2) {
-    	List<Variable> result;
-    	result = new ArrayList();
-    	result.addAll(list1);
-    	for (Variable var:list2){
-    		if (!result.contains(var)){
-    			result.add(var);
-    		}
-    	}
+	private List<Variable> join(List<Variable> list1, List<Variable> list2) {
+		List<Variable> result;
+		result = new ArrayList();
+		if (!isEmpty(list1)){
+			result.addAll(list1);
+		}
+		if (!isEmpty(list2)) {
+			for (Variable var : list2) {
+				if (!result.contains(var)) {
+					result.add(var);
+				}
+			}
+		}
 		return result;
 	}
-
+	
+	public boolean isEmpty(List list){
+		return ((list==null)||(list.size()==0));
+	}
 
 	public DANEvaluationOutput conditionalSymmetricEvaluation(ProbNet dan, List<Variable> conditioningVariables, EvidenceCase evidenceCase){
 		VEResolution ver = null;
