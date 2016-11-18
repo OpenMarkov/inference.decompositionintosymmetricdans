@@ -220,15 +220,9 @@ public class DANOperations {
         {
             // Project all potentials except the potential of the node
             if (!probNet.getNode(variable).getPotentials().get(0).equals(potential)) {
-                if (potential instanceof ExactDistrPotential) {
-                    // TODO - Check the projection of the potentials (the potential type must be the same as in the previous network)
-                    List<TablePotential> projectedPotentials = potential.tableProject(decisionEvidence, null);;
-                    List<Variable> newVariables = new ArrayList<>();
-                    newVariables.add(potential.getVariables().get(0));
-                    newVariables.addAll(projectedPotentials.get(0).getVariables());
-                    ExactDistrPotential exactDistrPotential = new ExactDistrPotential(newVariables, PotentialRole.UNSPECIFIED);
-                    exactDistrPotential.setTablePotential(projectedPotentials.get(0));
-                    probNet.getNode(potential.getConditionedVariable()).setPotential(exactDistrPotential);
+                if (potential instanceof TablePotential || potential instanceof ExactDistrPotential) {
+                    // Maintain the type of potential.
+                    probNet.getNode(potential.getConditionedVariable()).setPotential(potential.project(decisionEvidence));
                 } else {
                     List<TablePotential> projectedPotentials = potential.tableProject(decisionEvidence, null);
                     probNet.getNode(potential.getConditionedVariable()).setPotential(projectedPotentials.get(0));
