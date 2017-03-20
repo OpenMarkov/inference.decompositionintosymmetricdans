@@ -2,10 +2,16 @@ package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
 import org.openmarkov.core.exception.*;
 import org.openmarkov.core.model.graph.Link;
-import org.openmarkov.core.model.network.*;
+import org.openmarkov.core.model.network.EvidenceCase;
+import org.openmarkov.core.model.network.Finding;
+import org.openmarkov.core.model.network.Node;
+import org.openmarkov.core.model.network.NodeType;
+import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.core.model.network.ProbNetOperations;
+import org.openmarkov.core.model.network.State;
+import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.ExactDistrPotential;
 import org.openmarkov.core.model.network.potential.Potential;
-import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 
 import java.util.ArrayList;
@@ -219,14 +225,19 @@ public class DANOperations {
         for(Potential potential : probNet.getPotentials(variable))
         {
             // Project all potentials except the potential of the node
-            if (!probNet.getNode(variable).getPotentials().get(0).equals(potential)) {
-                if (potential instanceof TablePotential || potential instanceof ExactDistrPotential) {
-                    // Maintain the type of potential.
-                    probNet.getNode(potential.getConditionedVariable()).setPotential(potential.project(decisionEvidence));
-                } else {
-                    List<TablePotential> projectedPotentials = potential.tableProject(decisionEvidence, null);
-                    probNet.getNode(potential.getConditionedVariable()).setPotential(projectedPotentials.get(0));
-                }
+            List<Potential> nodePotentials = probNet.getNode(variable).getPotentials();
+            if (nodePotentials!=null && nodePotentials.size()>0){
+	            Potential nodePotential = nodePotentials.get(0);
+				if (!nodePotential.equals(potential)) {
+	                Node node = probNet.getNode(potential.getConditionedVariable());
+					if (potential instanceof TablePotential || potential instanceof ExactDistrPotential) {
+	                    // Maintain the type of potential.
+	                    node.setPotential(potential.project(decisionEvidence));
+	                } else {
+	                    List<TablePotential> projectedPotentials = potential.tableProject(decisionEvidence, null);
+	                    node.setPotential(projectedPotentials.get(0));
+	                }
+	            }
             }
         }
     }
@@ -235,8 +246,10 @@ public class DANOperations {
      * Returns true if the probNet is symmetric.
      * @param probNet network
      */
-    public static boolean isSymmetric(ProbNet probNet) {
-        return !(ProbNetOperations.hasStructuralAsymmetry(probNet) || ProbNetOperations.hasOrderAsymmetry(probNet));
+    public static boolean isSymmetric(ProbNet probNet,EvidenceCase evidence) {
+    	boolean hasStrucAsymm = ProbNetOperations.hasStructuralAsymmetry(probNet);
+    	boolean hasOrderAsymm = ProbNetOperations.hasOrderAsymmetry(probNet,(evidence!=null)?evidence.getVariables():null);
+        return !(hasStrucAsymm || hasOrderAsymm);
     }
 
     /**

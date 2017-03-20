@@ -1,32 +1,49 @@
 package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
+import org.openmarkov.core.exception.InvalidStateException;
+import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.exception.WriterException;
+import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.model.network.*;
+import org.openmarkov.core.model.network.potential.Potential;
+import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
+import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.core.model.network.potential.treeadd.TreeADDBranch;
+import org.openmarkov.core.model.network.potential.treeadd.TreeADDPotential;
 import org.openmarkov.inference.tasks.VariableElimination.VEResolution;
+//import org.openmarkov.io.probmodel.PGMXWriter;
+
+
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.Stack;
 
 public class DecompositionAlgorithmArticle {
 	
 	public class DANEvaluationOutput {
 		
-		TablePotential probability;
-		public void setProbability(TablePotential probability) {
+		List<TablePotential> probability;
+		public void setProbability(List<TablePotential> probability) {
 			this.probability = probability;
 		}
-		public void setUtility(TablePotential utility) {
+		public void setUtility(List<TablePotential> utility) {
 			this.utility = utility;
 		}
-		public TablePotential getProbability() {
+		public List<TablePotential> getProbability() {
 			return probability;
 		}
-		public TablePotential getUtility() {
+		public List<TablePotential> getUtility() {
 			return utility;
 		}
-		TablePotential utility;		
+		List<TablePotential> utility;		
 	}	
 	
 
@@ -35,19 +52,45 @@ public class DecompositionAlgorithmArticle {
         List<Variable> alwaysObservedVariables = DANOperations.getAlwaysObservedVariables(dan);
         // TODO - Check DANOperations.getAsymmetricObservableVariables
         List<Variable> asymmetricObservedVariables = DANOperations.getAsymmetricObservableVariables(dan);
-        if (DANOperations.isSymmetric(dan)) {
+        List<Variable> symmetricObservedVariables = new ArrayList<>();
+        symmetricObservedVariables.addAll(alwaysObservedVariables);
+        symmetricObservedVariables.removeAll(asymmetricObservedVariables);
+        if (DANOperations.isSymmetric(dan,evidenceCase)) {
         	 // TODO - conditionalSymmetricEvaluation
         	danOutput = conditionalSymmetricEvaluation(dan,join(conditioningVariables,asymmetricObservedVariables),evidenceCase);
 
         } else if(!asymmetricObservedVariables.isEmpty()) { //If O_A is not empty /
-
+        	Variable x = selectVariableWithoutAncestorsInAsymmetricObservedVariables(asymmetricObservedVariables,dan);
+        	List<DANEvaluationOutput> x_results = evaluateDSDForEachStateOfVariable(dan,conditioningVariables,symmetricObservedVariables,evidenceCase,x);
+        	DANEvaluationOutput x_results_joint = null;
+        	try {
+				x_results_joint = joinDANEvaluationOutputs(x_results,x);
+			} catch (NonProjectablePotentialException | WrongCriterionException e) {
+				e.printStackTrace();
+			}
+        	TablePotential probProduct = DiscretePotentialOperations.multiply(x_results_joint.getProbability());
+        	TablePotential newProb = DiscretePotentialOperations.sumOutVariable(x, Arrays.asList(probProduct)).get(0);
+        	danOutput = new DANEvaluationOutput();
+        	danOutput.setProbability(Arrays.asList(newProb));
+        	List<TablePotential> auxCollPots = new ArrayList<>();
+        	auxCollPots.add(DiscretePotentialOperations.divide(probProduct, newProb));
+        	auxCollPots.addAll(x_results_joint.getUtility());        	
+        	danOutput.setUtility(Arrays.asList(DiscretePotentialOperations.sumOutVariable(x,auxCollPots).get(1)));      	
+  	
         } else if(DANOperations.getNextDecisions(dan).size() == 1) { // If exactly one decision D can be made first
             Variable decisionVariable = DANOperations.getNextDecisions(dan).get(0).getVariable();
-            for (State state : decisionVariable.getStates()) {
-                ProbNet dan_d = DANOperations.instantiate(dan, decisionVariable, state);
-
-                // TODO - Recursive call
-            }
+            List<DANEvaluationOutput> x_results = evaluateDSDForEachStateOfVariable(dan,conditioningVariables,symmetricObservedVariables,evidenceCase,decisionVariable);
+            danOutput = new DANEvaluationOutput();
+            List<TablePotential> probability = x_results.get(0).getProbability();
+			danOutput.setProbability(probability);
+            DANEvaluationOutput x_results_joint = null;
+            try {
+				x_results_joint = joinDANEvaluationOutputs(x_results,decisionVariable,false);
+			} catch (NonProjectablePotentialException | WrongCriterionException e) {
+				e.printStackTrace();
+			}              	
+        	danOutput.setUtility(Arrays.asList(DiscretePotentialOperations.maxOutVariable(decisionVariable,x_results_joint.getUtility()).get(1)));
+            
         } else {
             // Get the decisions that can be made first
             List<Node> candidateDecisions = DANOperations.getNextDecisions(dan);
@@ -62,8 +105,110 @@ public class DecompositionAlgorithmArticle {
         return danOutput;
     }
     
+
+private DANEvaluationOutput joinDANEvaluationOutputs(
+		List<DANEvaluationOutput> x_results, Variable x) throws NonProjectablePotentialException, WrongCriterionException {
+	return joinDANEvaluationOutputs(x_results,x,true);
+}
     
+    private DANEvaluationOutput joinDANEvaluationOutputs(
+			List<DANEvaluationOutput> x_results, Variable x,boolean includeProbabilityPotentials) throws NonProjectablePotentialException, WrongCriterionException {
+    	DANEvaluationOutput newOutput = new DANEvaluationOutput();
+    	newOutput.setProbability(includeProbabilityPotentials?null:joinPotentials(true,x_results,x));
+    	newOutput.setUtility(joinPotentials(false,x_results,x));
+    	return newOutput;
+	}
+    
+    
+    private List<DANEvaluationOutput> evaluateDSDForEachStateOfVariable(ProbNet dan,List<Variable> conditioningVariables, List<Variable> symmetricObservedVariables,EvidenceCase evidenceCase,Variable x){
+	    List<DANEvaluationOutput> x_results = new ArrayList<>();
+		for (State state : x.getStates()){
+			ProbNet dan_x = DANOperations.instantiate(dan, x, state);
+			/*PGMXWriter writer = new PGMXWriter();
+			try {
+				writer.writeProbNet("/home/manolo/doc/temp/dan/"+state+".pgmx", dan_x);
+			} catch (WriterException e1) {
+				e1.printStackTrace();
+			}*/
+			try {
+				x_results.add(evaluateDSD(dan_x, join(conditioningVariables,symmetricObservedVariables),extendEvidenceCase(evidenceCase,x,state)));
+			} catch (InvalidStateException | IncompatibleEvidenceException e) {
+				e.printStackTrace();
+			}
+		}
+		return x_results;
+    }
+    
+        
     /**
+     * @param getProb
+     * @return The list of probability potentials if getProb, and the list of utility potentials otherwise
+     * @throws WrongCriterionException 
+     * @throws NonProjectablePotentialException 
+     */
+    private List<TablePotential> joinPotentials(boolean getProb,List<DANEvaluationOutput> x_results, Variable x) throws NonProjectablePotentialException, WrongCriterionException{
+    	List<TablePotential> list = new ArrayList<>();
+    	for (DANEvaluationOutput output: x_results){
+    		list.add(getProb?DiscretePotentialOperations.multiply(output.getProbability()):DiscretePotentialOperations.sum(output.getUtility()));
+    	}
+    	List<Variable> newVars = new ArrayList<>();
+    	newVars.add(x);
+    	for (TablePotential pot:list){
+    		newVars = join(newVars,pot.getVariables());
+    	}
+    	TreeADDPotential newPot = new TreeADDPotential(newVars,getProb?PotentialRole.CONDITIONAL_PROBABILITY:PotentialRole.UTIL_2);
+    	newPot.setRootVariable(x);
+    	List<TreeADDBranch> branches = new ArrayList<>();
+    	State[] xStates = x.getStates();
+    	for (int i=0;i<xStates.length;i++){
+    		branches.add(new TreeADDBranch(Arrays.asList(xStates[i]),x,list.get(i),newVars));    		
+    	}
+    	newPot.setBranches(branches);
+    	List<TablePotential> projectedPots = newPot.tableProject(null, null);
+    	return projectedPots;    	 
+    }
+
+	
+   
+
+
+	private EvidenceCase extendEvidenceCase(EvidenceCase evidenceCase,
+			Variable x, State state) throws InvalidStateException, IncompatibleEvidenceException {
+		EvidenceCase newEvi;
+		newEvi = new EvidenceCase(evidenceCase);
+		newEvi.addFinding(new Finding(x,state));
+		return newEvi;
+	}
+
+
+	private Variable selectVariableWithoutAncestorsInAsymmetricObservedVariables(
+			List<Variable> asymmetricObservedVariables, ProbNet dan) {
+    	boolean withoutAncestors = true;
+    	boolean selected = false;
+    	Variable variableSelected = null;    	
+    	for (int i=0;i<asymmetricObservedVariables.size()&&!selected;i++){
+    		Variable candidate = asymmetricObservedVariables.get(i);
+    		Set<Node> ancestors = ProbNetOperations.getNodeAncestors(dan.getNode(candidate));
+    		Set<Variable> ancestorsVariables = new HashSet<>();
+    		for (Node node:ancestors){
+    			ancestorsVariables.add(node.getVariable());
+    		}
+    		for (int j=0;i<asymmetricObservedVariables.size();i++){
+    			Variable auxVar = asymmetricObservedVariables.get(j);
+    			if (auxVar != candidate){
+    				withoutAncestors = !ancestorsVariables.contains(auxVar);    				
+    			}
+    		}
+    		if (withoutAncestors){
+    			selected = true;
+    			variableSelected = candidate;
+    		}
+    	}    	
+		return variableSelected;
+	}
+
+
+	/**
      * @param list1 list of variables
      * @param list2 list of variables
      * @return Join two list of variables, without duplicates
@@ -98,12 +243,12 @@ public class DecompositionAlgorithmArticle {
 		}
 		DANEvaluationOutput danEval = new DANEvaluationOutput();
 		try {
-			danEval.setProbability(ver.getProbability());
+			danEval.setProbability(Arrays.asList(ver.getProbability()));
 		} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
 			e.printStackTrace();
 		}
 		try {
-			danEval.setUtility(ver.getUtility());
+			danEval.setUtility(Arrays.asList(ver.getUtility()));
 		} catch (UnexpectedInferenceException e) {
 			e.printStackTrace();
 		}

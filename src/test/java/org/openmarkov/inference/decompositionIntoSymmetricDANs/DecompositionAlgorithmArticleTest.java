@@ -25,7 +25,7 @@ public class DecompositionAlgorithmArticleTest {
 		long startTime = System.nanoTime();
 		DecompositionAlgorithmArticle dsd = new DecompositionAlgorithmArticle();
 		DANEvaluationOutput output = dsd.evaluateDSD(decideTestDAN);
-		TablePotential globalUtility = output.getUtility();
+		TablePotential globalUtility = output.getUtility().get(0);
 		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
 		System.out.println(" Execution time =" +ellapsedTime);
 		Assert.assertEquals(9.3929, globalUtility.values[0], 0.0001);
