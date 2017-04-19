@@ -88,8 +88,10 @@ public class DecompositionAlgorithmArticle {
 				x_results_joint = joinDANEvaluationOutputs(x_results,decisionVariable,false);
 			} catch (NonProjectablePotentialException | WrongCriterionException e) {
 				e.printStackTrace();
-			}              	
-        	danOutput.setUtility(Arrays.asList(DiscretePotentialOperations.maxOutVariable(decisionVariable,x_results_joint.getUtility()).get(1)));
+			}
+            
+        	List<TablePotential> maxResult = DiscretePotentialOperations.maxOutVariable(decisionVariable,x_results_joint.getUtility());
+			danOutput.setUtility(Arrays.asList(getUtilityPotential(maxResult)));        		
             
         } else {
             // Get the decisions that can be made first
@@ -110,11 +112,24 @@ private DANEvaluationOutput joinDANEvaluationOutputs(
 		List<DANEvaluationOutput> x_results, Variable x) throws NonProjectablePotentialException, WrongCriterionException {
 	return joinDANEvaluationOutputs(x_results,x,true);
 }
+
+private TablePotential getUtilityPotential(List<TablePotential> potentials){
+	TablePotential util = null;
+	boolean utilFound = false;
+	for (int i=0;i<potentials.size()&&!utilFound;i++){
+		TablePotential aux = potentials.get(i);
+		if (aux.getPotentialRole()==PotentialRole.UTIL_2){ 
+			utilFound = true;
+			util = aux;
+		}
+	}
+	return util;
+}
     
     private DANEvaluationOutput joinDANEvaluationOutputs(
 			List<DANEvaluationOutput> x_results, Variable x,boolean includeProbabilityPotentials) throws NonProjectablePotentialException, WrongCriterionException {
     	DANEvaluationOutput newOutput = new DANEvaluationOutput();
-    	newOutput.setProbability(includeProbabilityPotentials?null:joinPotentials(true,x_results,x));
+    	newOutput.setProbability(includeProbabilityPotentials?joinPotentials(true,x_results,x):null);
     	newOutput.setUtility(joinPotentials(false,x_results,x));
     	return newOutput;
 	}
@@ -147,21 +162,21 @@ private DANEvaluationOutput joinDANEvaluationOutputs(
      * @throws NonProjectablePotentialException 
      */
     private List<TablePotential> joinPotentials(boolean getProb,List<DANEvaluationOutput> x_results, Variable x) throws NonProjectablePotentialException, WrongCriterionException{
-    	List<TablePotential> list = new ArrayList<>();
+    	List<TablePotential> potentials = new ArrayList<>();
     	for (DANEvaluationOutput output: x_results){
-    		list.add(getProb?DiscretePotentialOperations.multiply(output.getProbability()):DiscretePotentialOperations.sum(output.getUtility()));
+    		potentials.add(getProb?DiscretePotentialOperations.multiply(output.getProbability()):DiscretePotentialOperations.sum(output.getUtility()));
     	}
     	List<Variable> newVars = new ArrayList<>();
     	newVars.add(x);
-    	for (TablePotential pot:list){
+    	for (TablePotential pot:potentials){
     		newVars = join(newVars,pot.getVariables());
     	}
-    	TreeADDPotential newPot = new TreeADDPotential(newVars,getProb?PotentialRole.CONDITIONAL_PROBABILITY:PotentialRole.UTIL_2);
+    	TreeADDPotential newPot = new TreeADDPotential(newVars,x,getProb?PotentialRole.CONDITIONAL_PROBABILITY:PotentialRole.UTIL_2);
     	newPot.setRootVariable(x);
     	List<TreeADDBranch> branches = new ArrayList<>();
     	State[] xStates = x.getStates();
     	for (int i=0;i<xStates.length;i++){
-    		branches.add(new TreeADDBranch(Arrays.asList(xStates[i]),x,list.get(i),newVars));    		
+    		branches.add(new TreeADDBranch(Arrays.asList(xStates[i]),x,potentials.get(i),newVars));    		
     	}
     	newPot.setBranches(branches);
     	List<TablePotential> projectedPots = newPot.tableProject(null, null);
