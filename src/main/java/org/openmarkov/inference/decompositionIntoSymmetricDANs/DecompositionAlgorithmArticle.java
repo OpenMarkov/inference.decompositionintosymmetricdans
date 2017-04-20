@@ -83,29 +83,48 @@ public class DecompositionAlgorithmArticle {
             danOutput = new DANEvaluationOutput();
             List<TablePotential> probability = x_results.get(0).getProbability();
 			danOutput.setProbability(probability);
-            DANEvaluationOutput x_results_joint = null;
-            try {
-				x_results_joint = joinDANEvaluationOutputs(x_results,decisionVariable,false);
-			} catch (NonProjectablePotentialException | WrongCriterionException e) {
-				e.printStackTrace();
-			}
-            
-        	List<TablePotential> maxResult = DiscretePotentialOperations.maxOutVariable(decisionVariable,x_results_joint.getUtility());
-			danOutput.setUtility(Arrays.asList(getUtilityPotential(maxResult)));        		
+			List<TablePotential> maximumAsList = joinResultsAndMaximize(decisionVariable, x_results);
+			danOutput.setUtility(maximumAsList);        		
             
         } else {
             // Get the decisions that can be made first
             List<Node> candidateDecisions = DANOperations.getNextDecisions(dan);
-
+            List<DANEvaluationOutput> x_results = new ArrayList<>();
+            danOutput = new DANEvaluationOutput();
             // Prioritize each decision
             for (Node decision : candidateDecisions) {
                 ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision.getVariable());
-
-                // TODO - Recursive call
+                x_results.add(evaluateDSD(prioritizedDAN, join(conditioningVariables,symmetricObservedVariables),evidenceCase));               
             }
+            Variable dummyVariableOrder = createDummyVariableOfOrder(candidateDecisions);
+            List<TablePotential> maximumAsList = joinResultsAndMaximize(dummyVariableOrder, x_results);
+            danOutput.setUtility(maximumAsList); 
         }
         return danOutput;
     }
+
+
+	private List<TablePotential> joinResultsAndMaximize(
+			Variable decisionVariable, List<DANEvaluationOutput> x_results) {
+		DANEvaluationOutput x_results_joint;
+		x_results_joint = joinDANEvaluationOutputs(x_results,decisionVariable,false);            
+		List<TablePotential> maxResult = DiscretePotentialOperations.maxOutVariable(decisionVariable,x_results_joint.getUtility());
+		List<TablePotential> maximumAsList = Arrays.asList(getUtilityPotential(maxResult));
+		return maximumAsList;
+	}
+	
+	
+	private Variable createDummyVariableOfOrder(List<Node> nodes){
+		Variable dummyVariable = new Variable("OD");
+		dummyVariable.setVariableType(VariableType.FINITE_STATES);
+		State statesDummyVariable []= new State[nodes.size()];
+		for (int i=0;i<nodes.size();i++){
+			statesDummyVariable[i]= new State(nodes.get(i).getName());
+		}
+		dummyVariable.setStates(statesDummyVariable);
+		return dummyVariable;
+		
+	}
     
 
 private DANEvaluationOutput joinDANEvaluationOutputs(
@@ -127,10 +146,18 @@ private TablePotential getUtilityPotential(List<TablePotential> potentials){
 }
     
     private DANEvaluationOutput joinDANEvaluationOutputs(
-			List<DANEvaluationOutput> x_results, Variable x,boolean includeProbabilityPotentials) throws NonProjectablePotentialException, WrongCriterionException {
+			List<DANEvaluationOutput> x_results, Variable x,boolean includeProbabilityPotentials) {
     	DANEvaluationOutput newOutput = new DANEvaluationOutput();
-    	newOutput.setProbability(includeProbabilityPotentials?joinPotentials(true,x_results,x):null);
-    	newOutput.setUtility(joinPotentials(false,x_results,x));
+    	try {
+			newOutput.setProbability(includeProbabilityPotentials?joinPotentials(true,x_results,x):null);
+		} catch (NonProjectablePotentialException | WrongCriterionException e1) {
+			e1.printStackTrace();
+		}
+    	try {
+			newOutput.setUtility(joinPotentials(false,x_results,x));
+		} catch (NonProjectablePotentialException | WrongCriterionException e) {
+			e.printStackTrace();
+		}
     	return newOutput;
 	}
     
@@ -139,12 +166,6 @@ private TablePotential getUtilityPotential(List<TablePotential> potentials){
 	    List<DANEvaluationOutput> x_results = new ArrayList<>();
 		for (State state : x.getStates()){
 			ProbNet dan_x = DANOperations.instantiate(dan, x, state);
-			/*PGMXWriter writer = new PGMXWriter();
-			try {
-				writer.writeProbNet("/home/manolo/doc/temp/dan/"+state+".pgmx", dan_x);
-			} catch (WriterException e1) {
-				e1.printStackTrace();
-			}*/
 			try {
 				x_results.add(evaluateDSD(dan_x, join(conditioningVariables,symmetricObservedVariables),extendEvidenceCase(evidenceCase,x,state)));
 			} catch (InvalidStateException | IncompatibleEvidenceException e) {
