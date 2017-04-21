@@ -77,28 +77,30 @@ public class DecompositionAlgorithmArticle {
         	auxCollPots.addAll(x_results_joint.getUtility());        	
         	danOutput.setUtility(Arrays.asList(DiscretePotentialOperations.sumOutVariable(x,auxCollPots).get(1)));      	
   	
-        } else if(DANOperations.getNextDecisions(dan).size() == 1) { // If exactly one decision D can be made first
-            Variable decisionVariable = DANOperations.getNextDecisions(dan).get(0).getVariable();
-            List<DANEvaluationOutput> x_results = evaluateDSDForEachStateOfVariable(dan,conditioningVariables,symmetricObservedVariables,evidenceCase,decisionVariable);
-            danOutput = new DANEvaluationOutput();
-            List<TablePotential> probability = x_results.get(0).getProbability();
-			danOutput.setProbability(probability);
-			List<TablePotential> maximumAsList = joinResultsAndMaximize(decisionVariable, x_results);
-			danOutput.setUtility(maximumAsList);        		
-            
         } else {
-            // Get the decisions that can be made first
-            List<Node> candidateDecisions = DANOperations.getNextDecisions(dan);
-            List<DANEvaluationOutput> x_results = new ArrayList<>();
-            danOutput = new DANEvaluationOutput();
-            // Prioritize each decision
-            for (Node decision : candidateDecisions) {
-                ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision.getVariable());
-                x_results.add(evaluateDSD(prioritizedDAN, join(conditioningVariables,symmetricObservedVariables),evidenceCase));               
-            }
-            Variable dummyVariableOrder = createDummyVariableOfOrder(candidateDecisions);
-            List<TablePotential> maximumAsList = joinResultsAndMaximize(dummyVariableOrder, x_results);
-            danOutput.setUtility(maximumAsList); 
+        	List<TablePotential> maximumAsList;
+        	Variable rootDecision;
+        	List<DANEvaluationOutput> x_results;
+        	danOutput = new DANEvaluationOutput();
+        	if(DANOperations.getNextDecisions(dan).size() == 1) { // If exactly one decision D can be made first
+	            Variable decisionVariable = DANOperations.getNextDecisions(dan).get(0).getVariable();
+	            x_results = evaluateDSDForEachStateOfVariable(dan,conditioningVariables,symmetricObservedVariables,evidenceCase,decisionVariable);	            
+	            rootDecision = decisionVariable;
+        	} else {
+	            // Get the decisions that can be made first
+	            List<Node> candidateDecisions = DANOperations.getNextDecisions(dan);
+	            x_results = new ArrayList<>();
+	            // Prioritize each decision
+	            for (Node decision : candidateDecisions) {
+	                ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision.getVariable());
+	                x_results.add(evaluateDSD(prioritizedDAN, join(conditioningVariables,symmetricObservedVariables),evidenceCase));               
+	            }
+	            rootDecision = createDummyVariableOfOrder(candidateDecisions);
+        	}
+        	List<TablePotential> probability = x_results.get(0).getProbability();
+        	danOutput.setProbability(probability);
+        	maximumAsList = joinResultsAndMaximize(rootDecision, x_results);
+			danOutput.setUtility(maximumAsList);
         }
         return danOutput;
     }
