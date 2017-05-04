@@ -5,10 +5,8 @@ import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
-import org.openmarkov.core.exception.WriterException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.model.network.*;
-import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
@@ -28,6 +26,8 @@ import java.util.Stack;
 
 public class DecompositionAlgorithmArticle {
 	
+	
+
 	public class DANEvaluationOutput {
 		
 		List<TablePotential> probability;
@@ -50,60 +50,107 @@ public class DecompositionAlgorithmArticle {
     public DANEvaluationOutput evaluateDSD(ProbNet dan, List<Variable> conditioningVariables, EvidenceCase evidenceCase) {
     	DANEvaluationOutput danOutput = null;
         List<Variable> alwaysObservedVariables = DANOperations.getAlwaysObservedVariables(dan);
+        if (conditioningVariables!=null){
+        	alwaysObservedVariables.removeAll(conditioningVariables);
+        }        
+        if (evidenceCase!=null){
+        	List<Variable> eviVariables = evidenceCase.getVariables();
+        	alwaysObservedVariables.removeAll(eviVariables);
+        }
         // TODO - Check DANOperations.getAsymmetricObservableVariables
         List<Variable> asymmetricObservedVariables = DANOperations.getAsymmetricObservableVariables(dan);
         List<Variable> symmetricObservedVariables = new ArrayList<>();
         symmetricObservedVariables.addAll(alwaysObservedVariables);
         symmetricObservedVariables.removeAll(asymmetricObservedVariables);
-        if (DANOperations.isSymmetric(dan,evidenceCase)) {
-        	 // TODO - conditionalSymmetricEvaluation
-        	danOutput = conditionalSymmetricEvaluation(dan,join(conditioningVariables,asymmetricObservedVariables),evidenceCase);
-
-        } else if(!asymmetricObservedVariables.isEmpty()) { //If O_A is not empty /
-        	Variable x = selectVariableWithoutAncestorsInAsymmetricObservedVariables(asymmetricObservedVariables,dan);
-        	List<DANEvaluationOutput> x_results = evaluateDSDForEachStateOfVariable(dan,conditioningVariables,symmetricObservedVariables,evidenceCase,x);
-        	DANEvaluationOutput x_results_joint = null;
-        	try {
-				x_results_joint = joinDANEvaluationOutputs(x_results,x);
-			} catch (NonProjectablePotentialException | WrongCriterionException e) {
-				e.printStackTrace();
-			}
-        	TablePotential probProduct = DiscretePotentialOperations.multiply(x_results_joint.getProbability());
-        	TablePotential newProb = DiscretePotentialOperations.sumOutVariable(x, Arrays.asList(probProduct)).get(0);
-        	danOutput = new DANEvaluationOutput();
-        	danOutput.setProbability(Arrays.asList(newProb));
-        	List<TablePotential> auxCollPots = new ArrayList<>();
-        	auxCollPots.add(DiscretePotentialOperations.divide(probProduct, newProb));
-        	auxCollPots.addAll(x_results_joint.getUtility());        	
-        	danOutput.setUtility(Arrays.asList(DiscretePotentialOperations.sumOutVariable(x,auxCollPots).get(1)));      	
-  	
-        } else {
-        	List<TablePotential> maximumAsList;
-        	Variable rootDecision;
-        	List<DANEvaluationOutput> x_results;
-        	danOutput = new DANEvaluationOutput();
-        	if(DANOperations.getNextDecisions(dan).size() == 1) { // If exactly one decision D can be made first
-	            Variable decisionVariable = DANOperations.getNextDecisions(dan).get(0).getVariable();
-	            x_results = evaluateDSDForEachStateOfVariable(dan,conditioningVariables,symmetricObservedVariables,evidenceCase,decisionVariable);	            
-	            rootDecision = decisionVariable;
-        	} else {
-	            // Get the decisions that can be made first
-	            List<Node> candidateDecisions = DANOperations.getNextDecisions(dan);
-	            x_results = new ArrayList<>();
-	            // Prioritize each decision
-	            for (Node decision : candidateDecisions) {
-	                ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision.getVariable());
-	                x_results.add(evaluateDSD(prioritizedDAN, join(conditioningVariables,symmetricObservedVariables),evidenceCase));               
-	            }
-	            rootDecision = createDummyVariableOfOrder(candidateDecisions);
-        	}
-        	List<TablePotential> probability = x_results.get(0).getProbability();
-        	danOutput.setProbability(probability);
-        	maximumAsList = joinResultsAndMaximize(rootDecision, x_results);
-			danOutput.setUtility(maximumAsList);
-        }
+        List<Variable> newConditioningVariables = join(conditioningVariables,symmetricObservedVariables);
+		if (DANOperations.isSymmetric(dan,evidenceCase)) {
+        	danOutput = conditionalSymmetricEvaluation(dan,newConditioningVariables,evidenceCase);
+        } 
+        else {
+	         if(!asymmetricObservedVariables.isEmpty()) { //If O_A is not empty /
+	        	Variable x = selectVariableWithoutAncestorsInAsymmetricObservedVariables(asymmetricObservedVariables,dan);
+	        	List<DANEvaluationOutput> x_results = evaluateDSDForEachStateOfVariable(dan,newConditioningVariables,evidenceCase,x);
+	        	DANEvaluationOutput x_results_joint = null;
+	        	try {
+					x_results_joint = joinDANEvaluationOutputs(x_results,x);
+				} catch (NonProjectablePotentialException | WrongCriterionException e) {
+					e.printStackTrace();
+				}
+	        	danOutput = operateChanceVariableElimination(x, x_results_joint);      	
+	  	
+	        } else {
+	        	List<TablePotential> maximumAsList;
+	        	Variable rootDecision;
+	        	List<DANEvaluationOutput> x_results;
+	        	danOutput = new DANEvaluationOutput();
+	        	if(DANOperations.getNextDecisions(dan).size() == 1) { // If exactly one decision D can be made first
+		            Variable decisionVariable = DANOperations.getNextDecisions(dan).get(0).getVariable();
+		            x_results = evaluateDSDForEachStateOfVariable(dan,newConditioningVariables,evidenceCase,decisionVariable);	            
+		            rootDecision = decisionVariable;
+	        	} else {
+		            // Get the decisions that can be made first
+		            List<Node> candidateDecisions = DANOperations.getNextDecisions(dan);
+		            x_results = new ArrayList<>();
+		            // Prioritize each decision
+		            for (Node decision : candidateDecisions) {
+		                ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision.getVariable());
+		                x_results.add(evaluateDSD(prioritizedDAN, newConditioningVariables,evidenceCase));               
+		            }
+		            rootDecision = createDummyVariableOfOrder(candidateDecisions);
+	        	}
+	        	List<TablePotential> probability = x_results.get(0).getProbability();
+	        	danOutput.setProbability(probability);
+	        	maximumAsList = joinResultsAndMaximize(rootDecision, x_results);
+				danOutput.setUtility(maximumAsList);
+	        }	        
+       }
+        
+        for (Variable auxSymVariable: symmetricObservedVariables){        	
+	       	danOutput = operateChanceVariableElimination(auxSymVariable, danOutput);
+	    }
+        
         return danOutput;
     }
+
+
+	private DANEvaluationOutput operateChanceVariableElimination(Variable x,
+			DANEvaluationOutput x_results_joint) {
+		DANEvaluationOutput danOutput = new DANEvaluationOutput();;
+		TablePotential probProduct = DiscretePotentialOperations.multiply(x_results_joint.getProbability());
+		List<TablePotential> sumOutResult = DiscretePotentialOperations.sumOutVariable(x, Arrays.asList(probProduct));
+		TablePotential factorProduct;
+		if (sumOutResult.size()>0){
+			TablePotential newProb = sumOutResult.get(0);
+			danOutput.setProbability(Arrays.asList(newProb));
+			factorProduct = DiscretePotentialOperations.divide(probProduct, newProb);
+		}
+		else{
+			factorProduct = probProduct;
+		}
+		List<TablePotential> auxCollPots = new ArrayList<>();
+		auxCollPots.add(factorProduct);
+		auxCollPots.addAll(x_results_joint.getUtility());        	
+		List<TablePotential> sumOutUtilResult = DiscretePotentialOperations.sumOutVariable(x,auxCollPots);
+		//danOutput.setUtility(Arrays.asList(sumOutUtilResult.get(1)));
+		danOutput.setUtility(Arrays.asList(firstUtilityPotential(sumOutUtilResult)));
+		return danOutput;
+	}
+	
+	private TablePotential firstUtilityPotential(List<TablePotential> potentials){
+		TablePotential result = null;
+		boolean found = false;
+		for (int i=0;i<potentials.size()&&!found;i++){
+			TablePotential aux = potentials.get(i);
+			if (aux.getPotentialRole()==PotentialRole.UTIL_2){
+				found = true;
+				result = aux;
+			}
+		}
+		if (result==null){
+			result = potentials.get(0);
+		}
+		return result;		
+	}
 
 
 	private List<TablePotential> joinResultsAndMaximize(
@@ -164,12 +211,12 @@ private TablePotential getUtilityPotential(List<TablePotential> potentials){
 	}
     
     
-    private List<DANEvaluationOutput> evaluateDSDForEachStateOfVariable(ProbNet dan,List<Variable> conditioningVariables, List<Variable> symmetricObservedVariables,EvidenceCase evidenceCase,Variable x){
+    private List<DANEvaluationOutput> evaluateDSDForEachStateOfVariable(ProbNet dan,List<Variable> conditioningVariables,EvidenceCase evidenceCase,Variable x){
 	    List<DANEvaluationOutput> x_results = new ArrayList<>();
 		for (State state : x.getStates()){
 			ProbNet dan_x = DANOperations.instantiate(dan, x, state);
 			try {
-				x_results.add(evaluateDSD(dan_x, join(conditioningVariables,symmetricObservedVariables),extendEvidenceCase(evidenceCase,x,state)));
+				x_results.add(evaluateDSD(dan_x, conditioningVariables,extendEvidenceCase(evidenceCase,x,state)));
 			} catch (InvalidStateException | IncompatibleEvidenceException e) {
 				e.printStackTrace();
 			}
@@ -203,6 +250,7 @@ private TablePotential getUtilityPotential(List<TablePotential> potentials){
     	}
     	newPot.setBranches(branches);
     	List<TablePotential> projectedPots = newPot.tableProject(null, null);
+    	
     	return projectedPots;    	 
     }
 
@@ -251,7 +299,7 @@ private TablePotential getUtilityPotential(List<TablePotential> potentials){
      * @param list2 list of variables
      * @return Join two list of variables, without duplicates
      */
-	private List<Variable> join(List<Variable> list1, List<Variable> list2) {
+	public static List<Variable> join(List<Variable> list1, List<Variable> list2) {
 		List<Variable> result;
 		result = new ArrayList();
 		if (!isEmpty(list1)){
@@ -267,7 +315,7 @@ private TablePotential getUtilityPotential(List<TablePotential> potentials){
 		return result;
 	}
 	
-	public boolean isEmpty(List list){
+	public static boolean isEmpty(List list){
 		return ((list==null)||(list.size()==0));
 	}
 

@@ -12,9 +12,14 @@ import org.openmarkov.core.model.network.State;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.ExactDistrPotential;
 import org.openmarkov.core.model.network.potential.Potential;
+import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
+import org.openmarkov.core.model.network.potential.treeadd.TreeADDBranch;
+import org.openmarkov.core.model.network.potential.treeadd.TreeADDPotential;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Hashtable;
 import java.util.List;
 import java.util.Stack;
 
@@ -85,7 +90,8 @@ public class DANOperations {
                 }
                 if(link.hasRestrictions ())
                 {
-                    State[] restrictedVariableStates = destinationNode.getVariable ().getStates ();
+                    Variable destinationVariable = destinationNode.getVariable ();
+					State[] restrictedVariableStates = destinationVariable.getStates ();
                     List<State> nonRestrictedStates = ProbNetOperations.getUnrestrictedStates(link, restrictedVariableStates, state);
 
                     if(nonRestrictedStates.isEmpty ())
@@ -117,10 +123,13 @@ public class DANOperations {
                     } else if(nonRestrictedStates.size () < restrictedVariableStates.length) {
                         // At least one of the states of the destination originalNode is restricted.
                         // Make a copy of the variable and remove the restricted states
-                        State[] unrestrictedStates = nonRestrictedStates.toArray (new State[0]);
-                        Variable restrictedVariable = new Variable (destinationNode.getVariable ().getName (), unrestrictedStates);
-                        restrictedVariable.setVariableType (destinationNode.getVariable ().getVariableType ());
-                        destinationNode.setVariable(restrictedVariable);
+                    	//if (destinationNode.getNodeType()!=NodeType.CHANCE){
+	                        State[] unrestrictedStates = nonRestrictedStates.toArray (new State[0]);
+	                        Variable restrictedVariable = new Variable (destinationVariable.getName (), unrestrictedStates);
+	                        restrictedVariable.setVariableType (destinationVariable.getVariableType ());	                        
+	                        updatePotentialsWithNewVariable(instantiatedNet,destinationVariable,restrictedVariable);
+	                        destinationNode.setVariable(restrictedVariable);
+                    	//}
                     }
                 }
             }
@@ -130,7 +139,54 @@ public class DANOperations {
         return instantiatedNet;
     }
 
-    /**
+    private static void updatePotentialsWithNewVariable(ProbNet instantiatedNet, Variable oldVariable, Variable newVariable) {
+         Hashtable<State,EvidenceCase> evidence = new Hashtable<>();         
+         for (State auxState:newVariable.getStates()){
+    		 EvidenceCase auxEvi = new EvidenceCase();
+    		 try {
+				auxEvi.addFinding(new Finding(oldVariable, auxState));
+			} catch (InvalidStateException | IncompatibleEvidenceException e) {
+				e.printStackTrace();
+			}
+    		 evidence.put(auxState, auxEvi);
+         }         
+         List<Potential> oldPotentials = instantiatedNet.getPotentials(oldVariable);
+         if (oldPotentials!=null && oldPotentials.size()>0){        	 
+        	 for (Potential auxPotential:instantiatedNet.getPotentials(oldVariable)){
+        		 List<Variable> newVars = new ArrayList<>();
+        		 for (Variable auxVar:auxPotential.getVariables()){
+        	    	 if (auxVar!=oldVariable){
+        	    		 newVars.add(auxVar);
+        	    	 }
+        	    	 else{
+        	    		 newVars.add(newVariable);
+        	    	 }
+        	     }        	     
+				Node node = instantiatedNet.getNode(auxPotential.getConditionedVariable());
+        		 TreeADDPotential newPot = new TreeADDPotential(newVars,newVariable,auxPotential.getPotentialRole());
+        		 newPot.setRootVariable(newVariable);
+        	     List<TreeADDBranch> branches = new ArrayList<>();
+        		 for (State auxState:newVariable.getStates()){
+	        		 Potential auxPotBranch = null;
+	        		 EvidenceCase auxEvidence = evidence.get(auxState);
+	        		 try {
+						auxPotBranch = (auxPotential instanceof TablePotential || auxPotential instanceof ExactDistrPotential)?
+								 auxPotential.project(auxEvidence):
+									 auxPotential.tableProject(auxEvidence, null).get(0);
+					} catch (WrongCriterionException
+							| NonProjectablePotentialException e) {
+						e.printStackTrace();
+					}
+	    	        branches.add(new TreeADDBranch(Arrays.asList(auxState),newVariable,auxPotBranch,newVars));
+        		 }
+        		 newPot.setBranches(branches);
+        		 node.removePotential(auxPotential);
+        		 node.setPotential(newPot);        		 
+        	 }
+        }		
+	}
+
+	/**
      * Returns one instance of the network for each state of the variable.
      * In each instance the variable has taken one of its possible states.
      * @param originalDAN original network
