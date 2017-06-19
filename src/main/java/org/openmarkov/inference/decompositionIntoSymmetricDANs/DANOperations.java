@@ -1,7 +1,9 @@
 package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
 import org.openmarkov.core.exception.*;
+import org.openmarkov.core.inference.InferenceOptions;
 import org.openmarkov.core.model.graph.Link;
+import org.openmarkov.core.model.network.Criterion;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Finding;
 import org.openmarkov.core.model.network.Node;
@@ -19,8 +21,10 @@ import org.openmarkov.core.model.network.potential.treeadd.TreeADDPotential;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Hashtable;
 import java.util.List;
+import java.util.Set;
 import java.util.Stack;
 
 public class DANOperations {
@@ -307,7 +311,8 @@ public class DANOperations {
     	boolean hasOrderAsymm = ProbNetOperations.hasOrderAsymmetry(probNet,(evidence!=null)?evidence.getVariables():null);
         return !(hasStrucAsymm || hasOrderAsymm);
     }
-
+    
+    
     /**
      * Get always observed variables in the network
      * @param probNet
