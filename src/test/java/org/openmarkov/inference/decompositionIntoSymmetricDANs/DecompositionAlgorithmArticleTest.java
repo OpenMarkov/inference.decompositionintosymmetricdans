@@ -12,6 +12,7 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.factory.DANFactory;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.inference.decompositionIntoSymmetricDANs.DecompositionAlgorithmArticle.DANEvaluationOutput;
+import org.openmarkov.inference.decompositionIntoSymmetricDANs.DecompositionAlgorithmArticleCEA.DANEvaluationOutputCEA;
 
 public class DecompositionAlgorithmArticleTest {
 	
@@ -31,7 +32,7 @@ public class DecompositionAlgorithmArticleTest {
 		Assert.assertEquals(9.3929, globalUtility.values[0], 0.0001);
 		//Assert.assertNotNull(recursiveEvaluation.getOptimalStrategy());
 	}
-	
+
 	/*@Test
 	public void testDiabetesDAN() throws NodeNotFoundException, IncompatibleEvidenceException,
 			UnexpectedInferenceException, NotEvaluableNetworkException {

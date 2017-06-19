@@ -20,6 +20,8 @@ import org.openmarkov.inference.tasks.VariableElimination.VEResolution;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -116,11 +118,7 @@ public class DecompositionAlgorithmArticleCEA {
 				Variable x = selectVariableWithoutAncestorsInAsymmetricObservedVariables(asymmetricObservedVariables,dan);
 				List<DANEvaluationOutputCEA> x_results = evaluateDSDForEachStateOfVariable(dan,newConditioningVariables,evidenceCase,x);
 				DANEvaluationOutputCEA x_results_joint = null;
-				try {
-					x_results_joint = joinDANEvaluationOutputs(x_results,x);
-				} catch (NonProjectablePotentialException | WrongCriterionException e) {
-					e.printStackTrace();
-				}
+					x_results_joint = joinDANEvaluationOutputs(x_results, x, true);
 				danOutput = operateChanceVariableElimination(x, x_results_joint);      	
 
 			} else {
@@ -257,20 +255,6 @@ public class DecompositionAlgorithmArticleCEA {
 		dummyVariable.setStates(statesDummyVariable);
 		return dummyVariable;
 
-	}
-
-
-	/**
-	 * @param x_results
-	 * @param x
-	 * @return
-	 * @throws NonProjectablePotentialException
-	 * @throws WrongCriterionException
-	 */
-	private DANEvaluationOutputCEA joinDANEvaluationOutputs(
-			List<DANEvaluationOutputCEA> x_results, Variable x) 
-					throws NonProjectablePotentialException, WrongCriterionException {
-		return joinDANEvaluationOutputs(x_results,x,true);
 	}
 
 	/**
@@ -424,22 +408,16 @@ public class DecompositionAlgorithmArticleCEA {
 	 * @return Join two list of variables, without duplicates
 	 */
 	public static List<Variable> joinLists(List<Variable> list1, List<Variable> list2) {
-		List<Variable> result = new ArrayList<Variable>();
-		if (!isNullOrEmpty(list1)){
-			result.addAll(list1);
+		Set<Variable> auxResult = new LinkedHashSet<Variable>();
+		if (list1 != null) {
+			auxResult.addAll(list1);
 		}
-		if (!isNullOrEmpty(list2)) {
-			for (Variable var : list2) {
-				if (!result.contains(var)) {
-					result.add(var);
-				}
-			}
+		if (list2 != null) {
+			auxResult.addAll(list2);
 		}
+		List<Variable> result = new ArrayList<Variable>(auxResult.size());
+		result.addAll(auxResult);
 		return result;
-	}
-
-	private static boolean isNullOrEmpty(List<Variable> list){
-		return ((list == null) || list.isEmpty());
 	}
 
 }
