@@ -423,7 +423,7 @@ public class DecompositionAlgorithmArticleCEA {
 	 * @param list2 list of variables
 	 * @return Join two list of variables, without duplicates
 	 */
-	private static List<Variable> joinLists(List<Variable> list1, List<Variable> list2) {
+	public static List<Variable> joinLists(List<Variable> list1, List<Variable> list2) {
 		List<Variable> result = new ArrayList<Variable>();
 		if (!isNullOrEmpty(list1)){
 			result.addAll(list1);
