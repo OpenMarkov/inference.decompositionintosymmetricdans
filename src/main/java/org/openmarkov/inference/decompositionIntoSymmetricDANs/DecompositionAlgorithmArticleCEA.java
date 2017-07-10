@@ -4,6 +4,7 @@ import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
+import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.model.network.*;
@@ -14,6 +15,7 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDBranch;
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDPotential;
 import org.openmarkov.inference.tasks.VariableElimination.VEResolution;
+import org.openmarkov.inference.variableElimination.operation.CEPotentialOperation;
 //import org.openmarkov.io.probmodel.PGMXWriter;
 
 
@@ -33,13 +35,14 @@ public class DecompositionAlgorithmArticleCEA {
 	 * and whether it is unicriteria or bicriteria */
 	public class DANEvaluationOutputCEA {
 
-		// Data
+		// Attributes
 		private List<TablePotential> probabilities;
-		private List<TablePotential> utilities;
+		private List<TablePotential> utilities; // Can be a GTablePotential<CEP>
 
-		private boolean isUnicriteria;
+		private boolean isBicriterion = false;
 
 		// Getters and Setters
+		// Probability
 		public void setProbability(TablePotential probability) {
 			this.probabilities = Arrays.asList(probability);
 		}
@@ -50,12 +53,13 @@ public class DecompositionAlgorithmArticleCEA {
 			return probabilities;
 		}
 
+		// Utility
 		public void setUtility(List<TablePotential> utility) {
-			isUnicriteria = !(utility.size() > 0 && utility.get(0).getClass() == GTablePotential.class);
+			isBicriterion = (utility.size() > 0 && utility.get(0).getClass() == GTablePotential.class);
 			this.utilities = utility; 
 		}
 		public void setUtility(TablePotential utility) {
-			isUnicriteria = !(utility.getClass() == GTablePotential.class);
+			isBicriterion = (utility.getClass() == GTablePotential.class);
 			this.utilities = new ArrayList<TablePotential>(1);
 			this.utilities.add(utility);
 		}
@@ -63,20 +67,17 @@ public class DecompositionAlgorithmArticleCEA {
 			return utilities;
 		}
 
-		public void setUnicriteria(boolean isUnicriteria) {
-			this.isUnicriteria = isUnicriteria;
+		// Unicriterion or bicriterion
+		public boolean isUnicriterion() {
+			return !isBicriterion;
 		}
-		public void setBicriteria(boolean isBicriteria) {
-			this.isUnicriteria = !isBicriteria;
-		}
-		public boolean isUnicriteria() {
-			return isUnicriteria;
-		}
-		public boolean isBicriteria() {
-			return !isUnicriteria;
+		public boolean isBicriterion() {
+			return isBicriterion;
 		}
 	}
 
+	private boolean isBicriterion = false;
+	
 	/**
 	 * @param dan
 	 * @return DANEvaluationOutputCEA
@@ -100,7 +101,7 @@ public class DecompositionAlgorithmArticleCEA {
 		if (conditioningVariables!=null){
 			alwaysObservedVariables.removeAll(conditioningVariables);
 		}        
-		if (evidenceCase!=null){
+		if (evidenceCase != null){
 			List<Variable> eviVariables = evidenceCase.getVariables();
 			alwaysObservedVariables.removeAll(eviVariables);
 		}
@@ -112,13 +113,14 @@ public class DecompositionAlgorithmArticleCEA {
 		List<Variable> newConditioningVariables = joinLists(conditioningVariables,symmetricObservedVariables);
 		if (DANOperations.isSymmetric(dan,evidenceCase)) {
 			danOutput = conditionalSymmetricEvaluation(dan, newConditioningVariables, evidenceCase);
+			isBicriterion |= danOutput.isBicriterion(); 
 		} 
 		else {
 			if( !asymmetricObservedVariables.isEmpty()) { //If O_A is not empty /
 				Variable x = selectVariableWithoutAncestorsInAsymmetricObservedVariables(asymmetricObservedVariables,dan);
 				List<DANEvaluationOutputCEA> x_results = evaluateDSDForEachStateOfVariable(dan,newConditioningVariables,evidenceCase,x);
 				DANEvaluationOutputCEA x_results_joint = null;
-					x_results_joint = joinDANEvaluationOutputs(x_results, x, true);
+				x_results_joint = joinDANEvaluationOutputs(x_results, x, true);
 				danOutput = operateChanceVariableElimination(x, x_results_joint);      	
 
 			} else {
@@ -126,7 +128,7 @@ public class DecompositionAlgorithmArticleCEA {
 				Variable rootDecision;
 				List<DANEvaluationOutputCEA> x_results;
 				danOutput = new DANEvaluationOutputCEA();
-				if(DANOperations.getNextDecisions(dan).size() == 1) { // If exactly one decision D can be made first
+				if (DANOperations.getNextDecisions(dan).size() == 1) { // If exactly one decision D can be made first
 					Variable decisionVariable = DANOperations.getNextDecisions(dan).get(0).getVariable();
 					x_results = evaluateDSDForEachStateOfVariable(dan,newConditioningVariables,evidenceCase,decisionVariable);	            
 					rootDecision = decisionVariable;
@@ -169,7 +171,10 @@ public class DecompositionAlgorithmArticleCEA {
 			veResolution = new VEResolution(dan, evidenceCase, conditioningVariables);
 			danEval = new DANEvaluationOutputCEA();
 			danEval.setProbability(veResolution.getProbability());
-			danEval.setUtility(veResolution.getUtility());
+//			if (isUnicriteria) {
+				danEval.setUtility(veResolution.getUtility());
+//          } else {
+//		    }
 		} catch (NotEvaluableNetworkException | IncompatibleEvidenceException | UnexpectedInferenceException e) {
 			System.err.println(e.getMessage());
 			e.printStackTrace();
@@ -283,9 +288,19 @@ public class DecompositionAlgorithmArticleCEA {
 	private DANEvaluationOutputCEA joinDANEvaluationOutputs(
 			List<DANEvaluationOutputCEA> x_results, Variable x, boolean includeProbabilityPotentials) {
 		DANEvaluationOutputCEA newOutput = new DANEvaluationOutputCEA();
+		for (int i = 0; !isBicriterion && x_results.size() < i; i++) {
+			isBicriterion |= x_results.get(i).isBicriterion();
+		}
 		try {
-			newOutput.setProbability(includeProbabilityPotentials ? joinPotentials(true, x_results, x) : null);
-			newOutput.setUtility(joinPotentials(false, x_results, x));
+			if (!isBicriterion) {
+				newOutput.setProbability(includeProbabilityPotentials ? 
+							joinPotentials(true, x_results, x) 
+						: 
+							null);
+				newOutput.setUtility(joinPotentials(false, x_results, x));
+			} else {
+				
+			}
 		} catch (NonProjectablePotentialException | WrongCriterionException e1) {
 			e1.printStackTrace();
 		}
@@ -328,10 +343,22 @@ public class DecompositionAlgorithmArticleCEA {
 					throws NonProjectablePotentialException, WrongCriterionException{
 		List<TablePotential> potentials = new ArrayList<>();
 		for (DANEvaluationOutputCEA output: x_results) {
-			potentials.add(
-					getProb ?   DiscretePotentialOperations.multiply(output.getProbability()) 
-							  : 
-								DiscretePotentialOperations.sum(output.getUtility()));
+			TablePotential potential = null;
+			if (getProb) {
+				potential = DiscretePotentialOperations.multiply(output.getProbability());
+			} else {
+				if (isBicriterion) {
+					try {
+						potential = CEPotentialOperation.ceMaximize((GTablePotential)output.getUtility(), x);
+					} catch (PotentialOperationException e) {
+						System.err.println("Error in maximization Cost-Effectiveness Potential");
+						System.err.println(e.getStackTrace());
+					}
+				} else {
+					potential = DiscretePotentialOperations.sum(output.getUtility());
+				}
+			}
+			potentials.add(potential);
 		}
 		List<Variable> newVars = new ArrayList<>();
 		newVars.add(x);
@@ -350,7 +377,7 @@ public class DecompositionAlgorithmArticleCEA {
 
 		return projectedPots;    	 
 	}
-
+	
 	/**
 	 * @param evidenceCase <code>EvidenceCase</code>
 	 * @param x <code>Variable</code>
