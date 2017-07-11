@@ -22,7 +22,6 @@ import org.openmarkov.inference.variableElimination.operation.CEPotentialOperati
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -171,7 +170,7 @@ public class DecompositionAlgorithmArticleCEA {
 			veResolution = new VEResolution(dan, evidenceCase, conditioningVariables);
 			danEval = new DANEvaluationOutputCEA();
 			danEval.setProbability(veResolution.getProbability());
-//			if (isUnicriteria) {
+//			if (!isBicriterion) {
 				danEval.setUtility(veResolution.getUtility());
 //          } else {
 //		    }
@@ -239,8 +238,19 @@ public class DecompositionAlgorithmArticleCEA {
 	private List<TablePotential> joinResultsAndMaximize(
 			Variable decisionVariable, List<DANEvaluationOutputCEA> x_results) {
 		DANEvaluationOutputCEA x_results_joint;
-		x_results_joint = joinDANEvaluationOutputs(x_results,decisionVariable,false);            
-		List<TablePotential> maxResult = DiscretePotentialOperations.maxOutVariable(decisionVariable,x_results_joint.getUtility());
+		x_results_joint = joinDANEvaluationOutputs(x_results,decisionVariable,false);
+		List<TablePotential> maxResult = null;
+		if (isBicriterion) {
+			try {
+				maxResult = new ArrayList<TablePotential>(1);
+				maxResult.add(CEPotentialOperation.ceMaximize(
+						(GTablePotential)x_results_joint.getUtility().get(0), decisionVariable));
+			} catch (PotentialOperationException e) {
+				e.printStackTrace();
+			}
+		} else {
+			maxResult = DiscretePotentialOperations.maxOutVariable(decisionVariable,x_results_joint.getUtility());
+		}
 		List<TablePotential> maximumAsList = Arrays.asList(getUtilityPotential(maxResult));
 		return maximumAsList;
 	}
