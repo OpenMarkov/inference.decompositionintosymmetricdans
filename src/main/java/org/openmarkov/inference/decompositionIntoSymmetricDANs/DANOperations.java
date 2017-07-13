@@ -159,12 +159,7 @@ public class DANOperations {
         	 for (Potential auxPotential:instantiatedNet.getPotentials(oldVariable)){
         		 List<Variable> newVars = new ArrayList<>();
         		 for (Variable auxVar:auxPotential.getVariables()){
-        	    	 if (auxVar!=oldVariable){
-        	    		 newVars.add(auxVar);
-        	    	 }
-        	    	 else{
-        	    		 newVars.add(newVariable);
-        	    	 }
+        			 newVars.add(auxVar!=oldVariable?auxVar:newVariable);
         	     }        	     
 				Node node = instantiatedNet.getNode(auxPotential.getConditionedVariable());
         		 TreeADDPotential newPot = new TreeADDPotential(newVars,newVariable,auxPotential.getPotentialRole());
