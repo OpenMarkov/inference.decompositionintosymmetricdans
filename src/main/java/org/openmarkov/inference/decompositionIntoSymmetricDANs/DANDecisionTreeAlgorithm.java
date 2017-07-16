@@ -1,28 +1,36 @@
 package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
-import java.util.ArrayList;
 import java.util.List;
 
-import org.openmarkov.core.dt.DecisionTreeElement;
-import org.openmarkov.core.exception.IncompatibleEvidenceException;
-import org.openmarkov.core.exception.InvalidStateException;
-import org.openmarkov.core.exception.NonProjectablePotentialException;
-import org.openmarkov.core.exception.WrongCriterionException;
+import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Node;
+import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.State;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.potential.TablePotential;
 
 public class DANDecisionTreeAlgorithm extends DANExactAlgorithm {
 	
-	public DANDecisionTreeAlgorithmOutput evaluate(ProbNet dan, EvidenceCase evidenceCase, int maximumDepth) {
-		return evaluate(dan,evidenceCase,0,maximumDepth);		
+	private int currentDepth;
+	private int maximumDepth;
+	
+	public DANDecisionTreeAlgorithm(){
+		this(Integer.MAX_VALUE);		
+	}
+	
+	public DANDecisionTreeAlgorithm(int maximumDepthParam){
+		this(0,maximumDepthParam);		
+	}
+
+		
+	public DANDecisionTreeAlgorithm(int currentDepthParam,int maximumDepthParam){
+		this.currentDepth = currentDepthParam;
+		this.maximumDepth = maximumDepthParam;
+		
 	}
 	
 	
-	  public DANDecisionTreeAlgorithmOutput evaluate(ProbNet dan, EvidenceCase evidenceCase, int currentDepth,int maximumDepth) {
+	/*  public DANDecisionTreeAlgorithmOutput evaluate(ProbNet dan, EvidenceCase evidenceCase) {
 		  DANDecisionTreeAlgorithmOutput danOutput = null;
 	        List<Variable> alwaysObservedVariables = DANOperations.getAlwaysObservedVariables(dan);
 	              
@@ -42,8 +50,8 @@ public class DANDecisionTreeAlgorithm extends DANExactAlgorithm {
 	        else {
 		         if(!alwaysObservedVariables.isEmpty()) { //If O_A is not empty /
 		        	Variable x = selectVariableWithoutAncestorsInList(alwaysObservedVariables,dan);
-		        	List<DANDecompositionAlgorithmOutput> x_results = evaluateForEachStateOfVariable(dan,currentDepth,maximumDepth,evidenceCase,x);
-		        	DANDecompositionAlgorithmOutput x_results_joint = null;
+		        	List<DANEvaluationOutput> x_results = evaluateForEachStateOfVariable(dan,currentDepth,maximumDepth,evidenceCase,x);
+		        	DANEvaluationOutput x_results_joint = null;
 		        	try {
 						x_results_joint = joinDANEvaluationOutputs(x_results,x);
 					} catch (NonProjectablePotentialException | WrongCriterionException e) {
@@ -54,7 +62,7 @@ public class DANDecisionTreeAlgorithm extends DANExactAlgorithm {
 		        } else {
 		        	List<TablePotential> maximumAsList;
 		        	Variable rootDecision;
-		        	List<DANDecompositionAlgorithmOutput> evaluationOutput;
+		        	List<DANEvaluationOutput> evaluationOutput;
 		        	danOutput = new DANDecisionTreeAlgorithmOutput();
 		        	if(DANOperations.getNextDecisions(dan).size() == 1) { // If exactly one decision D can be made first
 			            Variable decisionVariable = DANOperations.getNextDecisions(dan).get(0).getVariable();
@@ -80,24 +88,13 @@ public class DANDecisionTreeAlgorithm extends DANExactAlgorithm {
 	       
 	        
 	        return danOutput;
-	    }
+	    }*/
 	  
-	  private List<DANDecompositionAlgorithmOutput> evaluateForEachStateOfVariable(ProbNet dan,int currentDepth, int maximumDepth, EvidenceCase evidenceCase,Variable x){
-		    List<DANDecompositionAlgorithmOutput> x_results = new ArrayList<>();
-			for (State state : x.getStates()){
-				ProbNet dan_x = DANOperations.instantiate(dan, x, state);
-				try {
-					x_results.add(evaluate(dan_x, extendEvidenceCase(evidenceCase,x,state), currentDepth+1,maximumDepth));
-				} catch (InvalidStateException | IncompatibleEvidenceException e) {
-					e.printStackTrace();
-				}
-			}
-			return x_results;
-	  }
+	
 	  
 	  
 	  protected DANDecisionTreeAlgorithmOutput joinDANEvaluationOutputs(
-				List<DANDecompositionAlgorithmOutput> x_results, Variable x,boolean includeProbabilityPotentials) {
+				List<DANEvaluationOutput> x_results, Variable x,boolean includeProbabilityPotentials) {
 		  DANDecisionTreeAlgorithmOutput newOutput = (DANDecisionTreeAlgorithmOutput) super.joinDANEvaluationOutputs(x_results, x, includeProbabilityPotentials);
 		  
 		  //TODO
@@ -107,8 +104,58 @@ public class DANDecisionTreeAlgorithm extends DANExactAlgorithm {
 	    	return newOutput;
 		}
 	  
-	  protected DANDecompositionAlgorithmOutput buildDANOutput(){
+	  protected DANEvaluationOutput buildDANOutput(){
 			 return new DANDecisionTreeAlgorithmOutput(); 
 		 }
+
+	  
+	  
+	/*  private List<Variable> nextDecisionsNotInEvidence(ProbNet dan, EvidenceCase evidenceCase){
+		  
+		  
+		  
+	  }*/
+	  
+	  
+	  protected boolean thereAreDecisionsWithoutEvidence(ProbNet dan, EvidenceCase evidenceCase){
+		  
+		  List<Node> decisions = dan.getNodes(NodeType.DECISION);
+		  
+		  if (evidenceCase!=null){
+			  for (Variable var:evidenceCase.getVariables()){
+				  try {
+					decisions.remove(dan.getNode(var.getName()));
+				} catch (NodeNotFoundException e) {				
+					e.printStackTrace();
+				}
+			  }
+		  }
+		  return decisions.size()>0;		  
+	  }
+	  
+	  
+	 
+	@Override
+	protected boolean noMoreBranching(ProbNet dan, EvidenceCase evidenceCase) {
+		return (currentDepth==maximumDepth)||(alwaysObservedVariables.isEmpty() && !thereAreDecisionsWithoutEvidence(dan,evidenceCase));
+	}
+
+	
+	@Override
+	protected DANEvaluationOutput evaluateWithoutBranching(ProbNet dan,
+			EvidenceCase evidenceCase) {
+		DANDecompositionAlgorithm aux = new DANDecompositionAlgorithm();
+		return aux.evaluate(dan,evidenceCase);
+	}
+	
+	@Override
+	protected List<Variable> getVariablesThatCanBeBranched() {
+		return alwaysObservedVariables;
+	}
+
+	@Override
+	protected DANExactAlgorithm createInstanceChildOfAlgorithm() {
+		return new DANDecisionTreeAlgorithm(currentDepth+1,maximumDepth);
+	}
 
 }

@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.openmarkov.core.model.network.potential.TablePotential;
 
-public class DANDecompositionAlgorithmOutput {
+public class DANEvaluationOutput {
 	
 		List<TablePotential> probability;
 		public void setProbability(List<TablePotential> probability) {

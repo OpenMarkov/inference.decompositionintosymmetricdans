@@ -11,7 +11,7 @@ import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.factory.DANFactory;
 import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.inference.decompositionIntoSymmetricDANs.DANDecompositionAlgorithmOutput;
+import org.openmarkov.inference.decompositionIntoSymmetricDANs.DANEvaluationOutput;
 import org.openmarkov.inference.decompositionIntoSymmetricDANs.DecompositionAlgorithmArticleCEA.DANEvaluationOutputCEA;
 
 public class DecompositionAlgorithmArticleTest {
@@ -25,7 +25,7 @@ public class DecompositionAlgorithmArticleTest {
 		ProbNet decideTestDAN = DANFactory.buildDecideTestDAN();
 		long startTime = System.nanoTime();
 		DANDecompositionAlgorithm dsd = new DANDecompositionAlgorithm();
-		DANDecompositionAlgorithmOutput output = dsd.evaluateDSD(decideTestDAN);
+		DANEvaluationOutput output = dsd.evaluate(decideTestDAN);
 		TablePotential globalUtility = output.getUtility().get(0);
 		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
 		System.out.println(" Execution time =" +ellapsedTime);

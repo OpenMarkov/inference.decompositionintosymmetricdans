@@ -260,6 +260,56 @@ public class DANOperations {
 
         return decisionNodes;
     }
+    
+    /**
+     * Get the decisions that could be made first
+     * @param probNet network
+     * @return list of possible next decisions
+     */
+    public static List<Node> getNextDecisions(ProbNet probNet,EvidenceCase evidence) {
+        List<Node> decisionNodes = ProbNetOperations.getParentlessDecisions(probNet);
+        if (evidence!=null){ 
+        	List<Variable> eviVariables = evidence.getVariables();
+        	if (eviVariables!=null){
+		        for (Variable var:evidence.getVariables()){
+		        	try {
+						decisionNodes.remove(probNet.getNode(var.getName()));
+					} catch (NodeNotFoundException e) {
+						e.printStackTrace();
+					}
+		        }
+        	}
+        }
+        
+        // Check if the nodes revealed by a decision node are the subset of another
+        // In that case we don't need to consider them as valid orders
+        List<List<Node>> revealedNodes = new ArrayList<>();
+        for (Node node : decisionNodes) {
+            List<Node> revealedByDecision = new ArrayList<>();
+            for (Link<Node> link : node.getLinks()) {
+                if (link.getNode1().equals(node) && link.hasRevealingConditions()) {
+                    revealedByDecision.add(link.getNode2());
+                }
+            }
+            revealedNodes.add(revealedByDecision);
+        }
+        List<Node> dominatedDecisions = new ArrayList<>();
+        for (int i=0; i<decisionNodes.size(); ++i) {
+            Node nodeA = decisionNodes.get(i);
+            if(!revealedNodes.get(i).isEmpty())
+            {
+                for (int j=0; j<decisionNodes.size(); ++j) {
+                    Node nodeB = decisionNodes.get(j);
+                    if (nodeA != nodeB
+                            && revealedNodes.get(i).containsAll(revealedNodes.get(j)))
+                        dominatedDecisions.add(nodeB);
+                }
+            }
+        }
+        decisionNodes.removeAll(dominatedDecisions);
+
+        return decisionNodes;
+    }
 
     /**
      * Project potentials where this variable appears.

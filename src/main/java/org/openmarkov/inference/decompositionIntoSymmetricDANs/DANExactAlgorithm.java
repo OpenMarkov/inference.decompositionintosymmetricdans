@@ -26,6 +26,115 @@ import org.openmarkov.core.model.network.potential.treeadd.TreeADDPotential;
 
 public abstract class DANExactAlgorithm {
 	
+	List<Variable> alwaysObservedVariables;	
+	
+	protected void initializeSetsOfVariables(ProbNet dan, EvidenceCase evidenceCase){
+		 alwaysObservedVariables = DANOperations.getAlwaysObservedVariables(dan);
+		 removeEvidenceVariablesFrom(alwaysObservedVariables,evidenceCase);	    
+	}
+	
+	 private List<DANEvaluationOutput> evaluateForEachStateOfVariable(ProbNet dan,EvidenceCase evidenceCase,Variable x){
+		    List<DANEvaluationOutput> x_results = new ArrayList<>();
+			for (State state : x.getStates()){
+				ProbNet dan_x = DANOperations.instantiate(dan, x, state);
+				try {
+					DANExactAlgorithm auxAlgorithm = createInstanceChildOfAlgorithm();
+					x_results.add(auxAlgorithm.evaluate(dan_x, extendEvidenceCase(evidenceCase,x,state)));
+				} catch (InvalidStateException | IncompatibleEvidenceException e) {
+					e.printStackTrace();
+				}
+			}
+			return x_results;
+	 }
+	    
+	
+	
+	
+	protected abstract DANExactAlgorithm createInstanceChildOfAlgorithm();
+	
+	public DANEvaluationOutput evaluate(ProbNet dan) {
+		return evaluate(dan,null);
+	}
+
+	public DANEvaluationOutput evaluate(ProbNet dan, EvidenceCase evidenceCase) {
+    	DANEvaluationOutput danOutput = null;
+    	initializeSetsOfVariables(dan,evidenceCase);       
+             
+        if (noMoreBranching(dan,evidenceCase)){
+        	danOutput = evaluateWithoutBranching(dan,evidenceCase);
+        } 
+        else {
+	         if(thereAreChanceVariablesForBranching()) { //If O_A is not empty /
+	        	Variable x = selectVariableWithoutAncestorsInList(dan);
+	        	List<DANEvaluationOutput> x_results = evaluateForEachStateOfVariable(dan,evidenceCase,x);
+	        	DANEvaluationOutput x_results_joint = null;
+	        	try {
+					x_results_joint = joinDANEvaluationOutputs(x_results,x);
+				} catch (NonProjectablePotentialException | WrongCriterionException e) {
+					e.printStackTrace();
+				}
+	        	danOutput = operateChanceVariableElimination(x, x_results_joint);      	
+	  	
+	        } else {
+	        	List<TablePotential> maximumAsList;
+	        	Variable rootDecision;
+	        	List<DANEvaluationOutput> evaluationOutput;
+	        	danOutput = new DANEvaluationOutput();
+	        	List<Node> nextDecisions = DANOperations.getNextDecisions(dan,evidenceCase);
+				if(nextDecisions.size() == 1) { // If exactly one decision D can be made first
+		            Variable decisionVariable = nextDecisions.get(0).getVariable();
+		            evaluationOutput = evaluateForEachStateOfVariable(dan,evidenceCase,decisionVariable);	            
+		            rootDecision = decisionVariable;
+	        	} else {
+		            // Get the decisions that can be made first
+		            evaluationOutput = new ArrayList<>();
+		            // Prioritize each decision
+		            for (Node decision : nextDecisions) {
+		                ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision.getVariable());
+		                DANExactAlgorithm auxAlgorithm = createInstanceChildOfAlgorithm();
+		                evaluationOutput.add(auxAlgorithm.evaluate(prioritizedDAN,evidenceCase));               
+		            }
+		            rootDecision = createDummyVariableOfOrder(nextDecisions);
+	        	}
+	        	List<TablePotential> probability = evaluationOutput.get(0).getProbability();
+	        	danOutput.setProbability(probability);
+	        	maximumAsList = joinResultsAndMaximize(rootDecision, evaluationOutput);
+				danOutput.setUtility(maximumAsList);
+	        }	        
+       }
+       danOutput = executeFinalizationOperations(danOutput);
+       return danOutput;
+    }
+
+	
+	protected DANEvaluationOutput executeFinalizationOperations(DANEvaluationOutput danOutput) {
+		return danOutput;		
+	}
+
+	private Variable selectVariableWithoutAncestorsInList(ProbNet dan) {
+		 return selectVariableWithoutAncestorsInList(getVariablesThatCanBeBranched(),dan);
+	}
+
+
+
+	protected abstract List<Variable> getVariablesThatCanBeBranched();
+
+
+
+	protected boolean thereAreChanceVariablesForBranching(){
+		return !getVariablesThatCanBeBranched().isEmpty();
+	}
+
+
+
+	protected abstract DANEvaluationOutput evaluateWithoutBranching(ProbNet dan,
+			EvidenceCase evidenceCase);
+
+
+
+	protected abstract boolean noMoreBranching(ProbNet dan, EvidenceCase evidenceCase);
+
+
 	protected void removeEvidenceVariablesFrom(
 			List<Variable> alwaysObservedVariables, EvidenceCase evidenceCase) {
 		if (evidenceCase!=null){
@@ -69,9 +178,9 @@ public abstract class DANExactAlgorithm {
 		return newEvi;
 	}
 	
-	protected DANDecompositionAlgorithmOutput operateChanceVariableElimination(Variable x,
-			DANDecompositionAlgorithmOutput x_results_joint) {
-		DANDecompositionAlgorithmOutput danOutput = new DANDecompositionAlgorithmOutput();
+	protected DANEvaluationOutput operateChanceVariableElimination(Variable x,
+			DANEvaluationOutput x_results_joint) {
+		DANEvaluationOutput danOutput = new DANEvaluationOutput();
 		TablePotential probProduct = DiscretePotentialOperations.multiply(x_results_joint.getProbability());
 		List<TablePotential> sumOutResult = DiscretePotentialOperations.sumOutVariable(x, Arrays.asList(probProduct));
 		TablePotential factorProduct;
@@ -105,14 +214,14 @@ public abstract class DANExactAlgorithm {
 		
 	}
 	
-	  protected DANDecompositionAlgorithmOutput joinDANEvaluationOutputs(
-				List<DANDecompositionAlgorithmOutput> x_results, Variable x) throws NonProjectablePotentialException, WrongCriterionException {
+	  protected DANEvaluationOutput joinDANEvaluationOutputs(
+				List<DANEvaluationOutput> x_results, Variable x) throws NonProjectablePotentialException, WrongCriterionException {
 			return joinDANEvaluationOutputs(x_results,x,true);
 		}
 		
-		 protected DANDecompositionAlgorithmOutput joinDANEvaluationOutputs(
-					List<DANDecompositionAlgorithmOutput> x_results, Variable x,boolean includeProbabilityPotentials) {
-		    	DANDecompositionAlgorithmOutput newOutput = buildDANOutput();
+		 protected DANEvaluationOutput joinDANEvaluationOutputs(
+					List<DANEvaluationOutput> x_results, Variable x,boolean includeProbabilityPotentials) {
+			 DANEvaluationOutput newOutput = buildDANOutput();
 		    	try {
 					newOutput.setProbability(includeProbabilityPotentials?joinPotentials(true,x_results,x):null);
 				} catch (NonProjectablePotentialException | WrongCriterionException e1) {
@@ -127,8 +236,8 @@ public abstract class DANExactAlgorithm {
 			}
 		 
 		 
-		 protected DANDecompositionAlgorithmOutput buildDANOutput(){
-			 return new DANDecompositionAlgorithmOutput(); 
+		 protected DANEvaluationOutput buildDANOutput(){
+			 return new DANEvaluationOutput(); 
 		 }
 	    
 	
@@ -158,9 +267,9 @@ public abstract class DANExactAlgorithm {
 		     * @throws WrongCriterionException 
 		     * @throws NonProjectablePotentialException 
 		     */
-		    private List<TablePotential> joinPotentials(boolean getProb,List<DANDecompositionAlgorithmOutput> x_results, Variable x) throws NonProjectablePotentialException, WrongCriterionException{
+		    private List<TablePotential> joinPotentials(boolean getProb,List<DANEvaluationOutput> x_results, Variable x) throws NonProjectablePotentialException, WrongCriterionException{
 		    	List<TablePotential> potentials = new ArrayList<>();
-		    	for (DANDecompositionAlgorithmOutput output: x_results){
+		    	for (DANEvaluationOutput output: x_results){
 		    		potentials.add(getProb?DiscretePotentialOperations.multiply(output.getProbability()):DiscretePotentialOperations.sum(output.getUtility()));
 		    	}
 		    	List<Variable> newVars = new ArrayList<>();
@@ -217,8 +326,8 @@ public abstract class DANExactAlgorithm {
 			
 
 			protected List<TablePotential> joinResultsAndMaximize(
-					Variable decisionVariable, List<DANDecompositionAlgorithmOutput> x_results) {
-				DANDecompositionAlgorithmOutput x_results_joint;
+					Variable decisionVariable, List<DANEvaluationOutput> x_results) {
+				DANEvaluationOutput x_results_joint;
 				x_results_joint = joinDANEvaluationOutputs(x_results,decisionVariable,false);            
 				List<TablePotential> maxResult = DiscretePotentialOperations.maxOutVariable(decisionVariable,x_results_joint.getUtility());
 				List<TablePotential> maximumAsList = Arrays.asList(getUtilityPotential(maxResult));
