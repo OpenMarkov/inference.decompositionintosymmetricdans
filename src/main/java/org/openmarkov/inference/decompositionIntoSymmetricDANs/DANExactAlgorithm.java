@@ -242,23 +242,7 @@ public abstract class DANExactAlgorithm {
 	    
 	
 		 
-		 private TablePotential firstUtilityPotential(List<TablePotential> potentials){
-				TablePotential result = null;
-				boolean found = false;
-				for (int i=0;i<potentials.size()&&!found;i++){
-					TablePotential aux = potentials.get(i);
-					if (aux.getPotentialRole()==PotentialRole.UTIL_2){
-						found = true;
-						result = aux;
-					}
-				}
-				if (result==null){
-					result = potentials.get(0);
-				}
-				return result;		
-			}
-
-	
+		
 		 
 	     
 		    /**
@@ -339,18 +323,30 @@ public abstract class DANExactAlgorithm {
 
 
 
-private TablePotential getUtilityPotential(List<TablePotential> potentials){
+private static TablePotential getUtilityPotential(List<TablePotential> potentials){
 	TablePotential util = null;
 	boolean utilFound = false;
 	for (int i=0;i<potentials.size()&&!utilFound;i++){
 		TablePotential aux = potentials.get(i);
-		if (aux.getPotentialRole()==PotentialRole.UTIL_2){ 
+		if (aux.isAdditive()){ 
 			utilFound = true;
 			util = aux;
 		}
 	}
 	return util;
 }
+
+//TODO Manolo> Tengo que revisar los métodos getUtilityPotential y firstUtilityPotential
+	// para ver si tras eliminar el valor UTILS_2 de PotentialRole ya no hace falta hacer la maniobra del if (result==null) 
+private static TablePotential firstUtilityPotential(List<TablePotential> potentials){
+	TablePotential result = getUtilityPotential(potentials);
+	if (result==null){
+		result = potentials.get(0);
+	}
+	return result;		
+}
+
+
 			
 	    
 	
