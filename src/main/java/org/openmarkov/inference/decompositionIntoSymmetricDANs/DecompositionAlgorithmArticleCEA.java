@@ -372,7 +372,7 @@ public class DecompositionAlgorithmArticleCEA {
 		for (TablePotential potential : potentials) {
 			newVars = joinLists(newVars,potential.getVariables());
 		}
-		TreeADDPotential newPot = new TreeADDPotential(newVars,x,getProb?PotentialRole.CONDITIONAL_PROBABILITY:PotentialRole.UTIL_2);
+		TreeADDPotential newPot = new TreeADDPotential(newVars,x,getProb?PotentialRole.CONDITIONAL_PROBABILITY:PotentialRole.UNSPECIFIED);
 		newPot.setRootVariable(x);
 		List<TreeADDBranch> branches = new ArrayList<>();
 		State[] xStates = x.getStates();
