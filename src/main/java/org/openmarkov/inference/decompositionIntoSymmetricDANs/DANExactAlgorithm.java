@@ -35,8 +35,10 @@ public abstract class DANExactAlgorithm {
 	
 	 private List<DANEvaluationOutput> evaluateForEachStateOfVariable(ProbNet dan,EvidenceCase evidenceCase,Variable x){
 		    List<DANEvaluationOutput> x_results = new ArrayList<>();
+		    System.out.println("Evaluate for each state of variable "+x);
 			for (State state : x.getStates()){
 				ProbNet dan_x = DANOperations.instantiate(dan, x, state);
+				System.out.println("Evaluating for "+x+" = "+state.getName());
 				try {
 					DANExactAlgorithm auxAlgorithm = createInstanceChildOfAlgorithm();
 					x_results.add(auxAlgorithm.evaluate(dan_x, extendEvidenceCase(evidenceCase,x,state)));
@@ -65,7 +67,7 @@ public abstract class DANExactAlgorithm {
         } 
         else {
 	         if(thereAreChanceVariablesForBranching()) { //If O_A is not empty /
-	        	Variable x = selectVariableWithoutAncestorsInList(dan);
+	        	Variable x = selectVariableWithoutAncestorsInList(dan);	        	
 	        	List<DANEvaluationOutput> x_results = evaluateForEachStateOfVariable(dan,evidenceCase,x);
 	        	DANEvaluationOutput x_results_joint = null;
 	        	try {
@@ -181,23 +183,27 @@ public abstract class DANExactAlgorithm {
 	protected DANEvaluationOutput operateChanceVariableElimination(Variable x,
 			DANEvaluationOutput x_results_joint) {
 		DANEvaluationOutput danOutput = new DANEvaluationOutput();
-		TablePotential probProduct = DiscretePotentialOperations.multiply(x_results_joint.getProbability());
-		List<TablePotential> sumOutResult = DiscretePotentialOperations.sumOutVariable(x, Arrays.asList(probProduct));
+		TablePotential probProduct = DiscretePotentialOperations
+				.multiply(x_results_joint.getProbability());
+		List<TablePotential> sumOutResult = DiscretePotentialOperations
+				.sumOutVariable(x, Arrays.asList(probProduct));
 		TablePotential factorProduct;
-		if (sumOutResult.size()>0){
+		if (sumOutResult.size() > 0) {
 			TablePotential newProb = sumOutResult.get(0);
 			danOutput.setProbability(Arrays.asList(newProb));
-			factorProduct = DiscretePotentialOperations.divide(probProduct, newProb);
-		}
-		else{
+			factorProduct = DiscretePotentialOperations.divide(probProduct,
+					newProb);
+		} else {
 			factorProduct = probProduct;
 		}
 		List<TablePotential> auxCollPots = new ArrayList<>();
 		auxCollPots.add(factorProduct);
-		auxCollPots.addAll(x_results_joint.getUtility());        	
-		List<TablePotential> sumOutUtilResult = DiscretePotentialOperations.sumOutVariable(x,auxCollPots);
-		//danOutput.setUtility(Arrays.asList(sumOutUtilResult.get(1)));
-		danOutput.setUtility(Arrays.asList(firstUtilityPotential(sumOutUtilResult)));
+		auxCollPots.addAll(x_results_joint.getUtility());
+		List<TablePotential> sumOutUtilResult = DiscretePotentialOperations
+				.sumOutVariable(x, auxCollPots);
+		// danOutput.setUtility(Arrays.asList(sumOutUtilResult.get(1)));
+		danOutput.setUtility(Arrays
+				.asList(firstUtilityPotential(sumOutUtilResult)));
 		return danOutput;
 	}
 	
@@ -219,104 +225,118 @@ public abstract class DANExactAlgorithm {
 			return joinDANEvaluationOutputs(x_results,x,true);
 		}
 		
-		 protected DANEvaluationOutput joinDANEvaluationOutputs(
-					List<DANEvaluationOutput> x_results, Variable x,boolean includeProbabilityPotentials) {
-			 DANEvaluationOutput newOutput = buildDANOutput();
-		    	try {
-					newOutput.setProbability(includeProbabilityPotentials?joinPotentials(true,x_results,x):null);
-				} catch (NonProjectablePotentialException | WrongCriterionException e1) {
-					e1.printStackTrace();
-				}
-		    	try {
-					newOutput.setUtility(joinPotentials(false,x_results,x));
-				} catch (NonProjectablePotentialException | WrongCriterionException e) {
-					e.printStackTrace();
-				}
-		    	return newOutput;
-			}
+	protected DANEvaluationOutput joinDANEvaluationOutputs(
+			List<DANEvaluationOutput> x_results, Variable x,
+			boolean includeProbabilityPotentials) {
+		System.out.println("Joining outputs for variable " + x);
+		DANEvaluationOutput newOutput = buildDANOutput();
+		try {
+			newOutput
+					.setProbability(includeProbabilityPotentials ? joinPotentials(
+							true, x_results, x) : null);
+		} catch (NonProjectablePotentialException | WrongCriterionException e1) {
+			e1.printStackTrace();
+		}
+		try {
+			newOutput.setUtility(joinPotentials(false, x_results, x));
+		} catch (NonProjectablePotentialException | WrongCriterionException e) {
+			e.printStackTrace();
+		}
+		return newOutput;
+	}
 		 
-		 
-		 protected DANEvaluationOutput buildDANOutput(){
-			 return new DANEvaluationOutput(); 
-		 }
-	    
-	
+	protected DANEvaluationOutput buildDANOutput() {
+		return new DANEvaluationOutput();
+	}
 		 
 		
 		 
 	     
-		    /**
-		     * @param getProb
-		     * @return The list of probability potentials if getProb, and the list of utility potentials otherwise
-		     * @throws WrongCriterionException 
-		     * @throws NonProjectablePotentialException 
-		     */
-		    private List<TablePotential> joinPotentials(boolean getProb,List<DANEvaluationOutput> x_results, Variable x) throws NonProjectablePotentialException, WrongCriterionException{
-		    	List<TablePotential> potentials = new ArrayList<>();
-		    	for (DANEvaluationOutput output: x_results){
-		    		potentials.add(getProb?DiscretePotentialOperations.multiply(output.getProbability()):DiscretePotentialOperations.sum(output.getUtility()));
-		    	}
-		    	List<Variable> newVars = new ArrayList<>();
-		    	newVars.add(x);
-		    	for (TablePotential pot:potentials){
-		    		newVars = join(newVars,pot.getVariables());
-		    	}
-		    	TreeADDPotential newPot = new TreeADDPotential(newVars,x,getProb?PotentialRole.CONDITIONAL_PROBABILITY:PotentialRole.UNSPECIFIED);
-		    	newPot.setRootVariable(x);
-		    	List<TreeADDBranch> branches = new ArrayList<>();
-		    	State[] xStates = x.getStates();
-		    	for (int i=0;i<xStates.length;i++){
-		    		branches.add(new TreeADDBranch(Arrays.asList(xStates[i]),x,potentials.get(i),newVars));    		
-		    	}
-		    	newPot.setBranches(branches);
-		    	List<TablePotential> projectedPots = newPot.tableProject(null, null);
-		    	
-		    	return projectedPots;    	 
-		    }
+	/**
+	 * @param getProb
+	 * @return The list of probability potentials if getProb, and the list of
+	 *         utility potentials otherwise
+	 * @throws WrongCriterionException
+	 * @throws NonProjectablePotentialException
+	 */
+	private List<TablePotential> joinPotentials(boolean getProb,
+			List<DANEvaluationOutput> x_results, Variable x)
+			throws NonProjectablePotentialException, WrongCriterionException {
+		List<TablePotential> potentials = new ArrayList<>();
+		for (DANEvaluationOutput output : x_results) {
+			potentials.add(getProb ? DiscretePotentialOperations
+					.multiply(output.getProbability())
+					: DiscretePotentialOperations.sum(output.getUtility()));
+		}
+		List<Variable> newVars = new ArrayList<>();
+		newVars.add(x);
+		for (TablePotential pot : potentials) {
+			newVars = join(newVars, pot.getVariables());
+		}
+		TreeADDPotential newPot = new TreeADDPotential(newVars, x,
+				getProb ? PotentialRole.CONDITIONAL_PROBABILITY
+						: PotentialRole.UNSPECIFIED);
+		newPot.setCriterion(potentials.get(0).getCriterion());
+		newPot.setRootVariable(x);
+		List<TreeADDBranch> branches = new ArrayList<>();
+		State[] xStates = x.getStates();
+		for (int i = 0; i < xStates.length; i++) {
+			branches.add(new TreeADDBranch(Arrays.asList(xStates[i]), x,
+					potentials.get(i), newVars));
+		}
+		newPot.setBranches(branches);
+		List<TablePotential> projectedPots = newPot.tableProject(null, null);
+
+		return projectedPots;
+	}
 
 			
 		   
 		    
-		    /**
-		     * @param list1 list of variables
-		     * @param list2 list of variables
-		     * @return Join two list of variables, without duplicates
-		     */
-			public static List<Variable> join(List<Variable> list1, List<Variable> list2) {
-				List<Variable> result;
-				result = new ArrayList();
-				if (!isEmpty(list1)){
-					result.addAll(list1);
+	/**
+	 * @param list1
+	 *            list of variables
+	 * @param list2
+	 *            list of variables
+	 * @return Join two list of variables, without duplicates
+	 */
+	public static List<Variable> join(List<Variable> list1, List<Variable> list2) {
+		List<Variable> result;
+		result = new ArrayList();
+		if (!isEmpty(list1)) {
+			result.addAll(list1);
+		}
+		if (!isEmpty(list2)) {
+			for (Variable var : list2) {
+				if (!result.contains(var)) {
+					result.add(var);
 				}
-				if (!isEmpty(list2)) {
-					for (Variable var : list2) {
-						if (!result.contains(var)) {
-							result.add(var);
-						}
-					}
-				}
-				return result;
 			}
+		}
+		return result;
+	}
+
+	public static boolean isEmpty(List list) {
+		return ((list == null) || (list.size() == 0));
+	}
+
+
 			
-			public static boolean isEmpty(List list){
-				return ((list==null)||(list.size()==0));
-			}
-
-
-
-			
 
 			
 			
 
-			protected List<TablePotential> joinResultsAndMaximize(
-					Variable decisionVariable, List<DANEvaluationOutput> x_results) {
-				DANEvaluationOutput x_results_joint;
-				x_results_joint = joinDANEvaluationOutputs(x_results,decisionVariable,false);            
-				List<TablePotential> maxResult = DiscretePotentialOperations.maxOutVariable(decisionVariable,x_results_joint.getUtility());
-				List<TablePotential> maximumAsList = Arrays.asList(getUtilityPotential(maxResult));
-				return maximumAsList;
-			}
+	protected List<TablePotential> joinResultsAndMaximize(
+			Variable decisionVariable, List<DANEvaluationOutput> x_results) {
+		DANEvaluationOutput x_results_joint;
+		x_results_joint = joinDANEvaluationOutputs(x_results, decisionVariable,
+				false);
+		List<TablePotential> maxResult = DiscretePotentialOperations
+				.maxOutVariable(decisionVariable, x_results_joint.getUtility());
+		List<TablePotential> maximumAsList = Arrays
+				.asList(getUtilityPotential(maxResult));
+		return maximumAsList;
+	}
 			
 
 		    
