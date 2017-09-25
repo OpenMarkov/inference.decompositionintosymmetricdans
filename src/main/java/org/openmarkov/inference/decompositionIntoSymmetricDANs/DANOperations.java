@@ -359,12 +359,10 @@ public class DANOperations {
     
     
     /**
-     * Get always observed variables in the network
      * @param probNet
-     * @return
+     * @return List of always observed variables 
      */
-    public static List<Variable> getAlwaysObservedVariables (ProbNet probNet)
-    {
+    public static List<Variable> getAlwaysObservedVariables (ProbNet probNet) {
         List<Variable> alwaysObservedVariables = new ArrayList<> ();
         for (Node node : probNet.getNodes ()) {
             if (node.isAlwaysObserved ()) {
@@ -374,19 +372,19 @@ public class DANOperations {
         return alwaysObservedVariables;
     }
 
+    /**
+     * @param probNet
+     * @return List of asymmetric observed variables (The A's variables given that the link A->B has restrictions)
+     */
     public static List<Variable> getAsymmetricObservableVariables(ProbNet probNet) {
-        List<Variable> asymetricObservableVariables = new ArrayList<> ();
-        for (Node node : probNet.getNodes ()) {
-            if (node.isAlwaysObserved ()) {
-                boolean hasAsymmetry = false;
-                for (Link<Node> link : node.getLinks()) {
-                    hasAsymmetry |= link.getNode1().equals(node) && link.hasRestrictions();
-                }
-                if(hasAsymmetry) {
-                    asymetricObservableVariables.add(node.getVariable());
-                }
-            }
+        List<Variable> asymetricObservableVariables = new ArrayList<>();
+        for (Link<Node> link : probNet.getLinks()) {
+        	Node parentNode = link.getNode1(); 
+        	if (parentNode.isAlwaysObserved() && link.hasRestrictions()) {
+            	asymetricObservableVariables.add(parentNode.getVariable());
+        	}
         }
         return asymetricObservableVariables;
     }
+    
 }

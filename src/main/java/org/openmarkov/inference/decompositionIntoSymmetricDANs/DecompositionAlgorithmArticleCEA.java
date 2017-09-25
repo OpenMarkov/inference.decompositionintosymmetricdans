@@ -97,12 +97,9 @@ public class DecompositionAlgorithmArticleCEA {
 			EvidenceCase evidenceCase) {
 		DANEvaluationOutputCEA danOutput = null;
 		List<Variable> alwaysObservedVariables = DANOperations.getAlwaysObservedVariables(dan);
-		if (conditioningVariables!=null){
-			alwaysObservedVariables.removeAll(conditioningVariables);
-		}        
+		alwaysObservedVariables.removeAll(conditioningVariables);
 		if (evidenceCase != null){
-			List<Variable> eviVariables = evidenceCase.getVariables();
-			alwaysObservedVariables.removeAll(eviVariables);
+			alwaysObservedVariables.removeAll(evidenceCase.getVariables());
 		}
 		// TODO - Check DANOperations.getAsymmetricObservableVariables
 		List<Variable> asymmetricObservedVariables = DANOperations.getAsymmetricObservableVariables(dan);
@@ -116,7 +113,7 @@ public class DecompositionAlgorithmArticleCEA {
 		} 
 		else {
 			if( !asymmetricObservedVariables.isEmpty()) { //If O_A is not empty /
-				Variable x = selectVariableWithoutAncestorsInAsymmetricObservedVariables(asymmetricObservedVariables,dan);
+				Variable x = getOneVariableWithoutAncestors(asymmetricObservedVariables,dan);
 				List<DANEvaluationOutputCEA> x_results = evaluateDSDForEachStateOfVariable(dan,newConditioningVariables,evidenceCase,x);
 				DANEvaluationOutputCEA x_results_joint = null;
 				x_results_joint = joinDANEvaluationOutputs(x_results, x, true);
@@ -405,26 +402,25 @@ public class DecompositionAlgorithmArticleCEA {
 	}
 
 	/**
-	 * @param asymmetricObservedVariables. <code>List</code> of <code>Variable</code>
+	 * @param variables. <code>List</code> of <code>Variable</code>
 	 * @param dan. <code>ProbNet</code>
 	 * @return Variable
 	 */
-	private Variable selectVariableWithoutAncestorsInAsymmetricObservedVariables(
-			List<Variable> asymmetricObservedVariables, ProbNet dan) {
+	private Variable getOneVariableWithoutAncestors(List<Variable> variables, ProbNet dan) {
 		boolean withoutAncestors = true;
 		boolean selected = false;
 		Variable variableSelected = null;    	
-		for (int i=0;i<asymmetricObservedVariables.size()&&!selected;i++){
-			Variable candidate = asymmetricObservedVariables.get(i);
-			Set<Node> ancestors = ProbNetOperations.getNodeAncestors(dan.getNode(candidate));
-			Set<Variable> ancestorsVariables = new HashSet<>();
-			for (Node node:ancestors){
-				ancestorsVariables.add(node.getVariable());
-			}
-			for (int j=0;i<asymmetricObservedVariables.size();i++){
-				Variable auxVar = asymmetricObservedVariables.get(j);
-				if (auxVar != candidate){
-					withoutAncestors = !ancestorsVariables.contains(auxVar);    				
+		int numVariables = variables.size();
+		for (int i = 0; i < numVariables && !selected; i++){
+			Variable candidate = variables.get(i);
+			Set<Variable> ancestorsVariables = new HashSet<>(
+					dan.getVariables(
+							ProbNetOperations.getNodeAncestors(
+									dan.getNode(candidate)))); 
+			for (int j = 0; i < numVariables; i++){ // TODO Comprobar sub-indices i y j
+				Variable variable = variables.get(j);
+				if (variable != candidate){
+					withoutAncestors = !ancestorsVariables.contains(variable);    				
 				}
 			}
 			if (withoutAncestors){
