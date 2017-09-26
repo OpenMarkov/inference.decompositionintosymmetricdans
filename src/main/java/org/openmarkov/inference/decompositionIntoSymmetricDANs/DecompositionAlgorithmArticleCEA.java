@@ -21,6 +21,7 @@ import org.openmarkov.inference.variableElimination.operation.CEPotentialOperati
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -82,7 +83,7 @@ public class DecompositionAlgorithmArticleCEA {
 	 * @return DANEvaluationOutputCEA
 	 */
 	public DANEvaluationOutputCEA evaluateDSD(ProbNet dan) {
-		return evaluateDSD_CEA(dan,null,null);
+		return evaluateDSD_CEA(dan, null, null);
 	}
 
 	/**
@@ -106,18 +107,19 @@ public class DecompositionAlgorithmArticleCEA {
 		List<Variable> symmetricObservedVariables = new ArrayList<>();
 		symmetricObservedVariables.addAll(alwaysObservedVariables);
 		symmetricObservedVariables.removeAll(asymmetricObservedVariables);
-		List<Variable> newConditioningVariables = joinLists(conditioningVariables,symmetricObservedVariables);
-		if (DANOperations.isSymmetric(dan,evidenceCase)) {
+		List<Variable> newConditioningVariables = joinLists(conditioningVariables, symmetricObservedVariables);
+		if (DANOperations.isSymmetric(dan, evidenceCase)) {
 			danOutput = conditionalSymmetricEvaluation(dan, newConditioningVariables, evidenceCase);
 			isBicriterion |= danOutput.isBicriterion(); 
 		} 
 		else {
-			if( !asymmetricObservedVariables.isEmpty()) { //If O_A is not empty /
-				Variable x = getOneVariableWithoutAncestors(asymmetricObservedVariables,dan);
-				List<DANEvaluationOutputCEA> x_results = evaluateDSDForEachStateOfVariable(dan,newConditioningVariables,evidenceCase,x);
-				DANEvaluationOutputCEA x_results_joint = null;
-				x_results_joint = joinDANEvaluationOutputs(x_results, x, true);
-				danOutput = operateChanceVariableElimination(x, x_results_joint);      	
+			if (!asymmetricObservedVariables.isEmpty()) { //If O_A is not empty /
+				Variable noAncestorsVariableX = getOneVariableWithoutAncestors(asymmetricObservedVariables, dan);
+				List<DANEvaluationOutputCEA> variableXResults = evaluateDSDForEachStateOfVariable(
+						dan, newConditioningVariables, evidenceCase, noAncestorsVariableX);
+				DANEvaluationOutputCEA noAncestorsResultsJoint = null;
+				noAncestorsResultsJoint = joinDANEvaluationOutputs(variableXResults, noAncestorsVariableX, true);
+				danOutput = operateChanceVariableElimination(noAncestorsVariableX, noAncestorsResultsJoint);      	
 
 			} else {
 				List<TablePotential> maximumAsList;
@@ -126,7 +128,8 @@ public class DecompositionAlgorithmArticleCEA {
 				danOutput = new DANEvaluationOutputCEA();
 				if (DANOperations.getNextDecisions(dan).size() == 1) { // If exactly one decision D can be made first
 					Variable decisionVariable = DANOperations.getNextDecisions(dan).get(0).getVariable();
-					x_results = evaluateDSDForEachStateOfVariable(dan,newConditioningVariables,evidenceCase,decisionVariable);	            
+					x_results = evaluateDSDForEachStateOfVariable(
+							dan, newConditioningVariables, evidenceCase, decisionVariable);	            
 					rootDecision = decisionVariable;
 				} else {
 					// Get the decisions that can be made first
@@ -316,17 +319,24 @@ public class DecompositionAlgorithmArticleCEA {
 	 * @param dan
 	 * @param conditioningVariables
 	 * @param evidenceCase
-	 * @param x
-	 * @return List of DANEvaluationOutputCEA
+	 * @param x. <code>Variable</code>
+	 * @return List of DANEvaluationOutputCEA, empty when x = null
 	 */
-	private List<DANEvaluationOutputCEA> evaluateDSDForEachStateOfVariable(ProbNet dan,List<Variable> conditioningVariables,EvidenceCase evidenceCase,Variable x){
+	private List<DANEvaluationOutputCEA> evaluateDSDForEachStateOfVariable(
+			ProbNet dan,
+			List<Variable> conditioningVariables,
+			EvidenceCase evidenceCase,
+			Variable x) {
 		List<DANEvaluationOutputCEA> x_results = new ArrayList<>();
-		for (State state : x.getStates()){
-			ProbNet dan_x = DANOperations.instantiate(dan, x, state);
-			try {
-				x_results.add(evaluateDSD_CEA(dan_x, conditioningVariables,extendEvidenceCase(evidenceCase,x,state)));
-			} catch (InvalidStateException | IncompatibleEvidenceException e) {
-				e.printStackTrace();
+		if (x != null) {
+			for (State state : x.getStates()){
+				ProbNet dan_x = DANOperations.instantiate(dan, x, state);
+				try {
+					x_results.add(
+						evaluateDSD_CEA(dan_x, conditioningVariables, extendEvidenceCase(evidenceCase, x, state)));
+				} catch (InvalidStateException | IncompatibleEvidenceException e) {
+					e.printStackTrace();
+				}
 			}
 		}
 		return x_results;
@@ -404,31 +414,21 @@ public class DecompositionAlgorithmArticleCEA {
 	/**
 	 * @param variables. <code>List</code> of <code>Variable</code>
 	 * @param dan. <code>ProbNet</code>
-	 * @return Variable
+	 * @return A variable without ancestors if it exists, otherwise, <code>null</code>.
 	 */
-	private Variable getOneVariableWithoutAncestors(List<Variable> variables, ProbNet dan) {
-		boolean withoutAncestors = true;
-		boolean selected = false;
-		Variable variableSelected = null;    	
-		int numVariables = variables.size();
-		for (int i = 0; i < numVariables && !selected; i++){
-			Variable candidate = variables.get(i);
-			Set<Variable> ancestorsVariables = new HashSet<>(
-					dan.getVariables(
-							ProbNetOperations.getNodeAncestors(
-									dan.getNode(candidate)))); 
-			for (int j = 0; i < numVariables; i++){ // TODO Comprobar sub-indices i y j
-				Variable variable = variables.get(j);
-				if (variable != candidate){
-					withoutAncestors = !ancestorsVariables.contains(variable);    				
-				}
+	private Variable getOneVariableWithoutAncestors(Collection<Variable> variables, ProbNet dan) {
+		for (Variable candidate : variables) {
+			Collection<Node> nodeAncestors = ProbNetOperations.getNodeAncestors(dan.getNode(candidate));
+			if (nodeAncestors.size() == 0) {
+				return candidate;
 			}
-			if (withoutAncestors){
-				selected = true;
-				variableSelected = candidate;
+			Collection<Variable> ancestorsVariables = new HashSet<>(ProbNet.getVariables(nodeAncestors)); 
+			ancestorsVariables.retainAll(variables);
+			if (ancestorsVariables.size() == 0) {
+				return candidate;
 			}
 		}    	
-		return variableSelected;
+		return null;
 	}
 
 
