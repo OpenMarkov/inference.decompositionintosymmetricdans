@@ -363,7 +363,10 @@ public class DecompositionAlgorithmArticleCEA {
 			} else {
 				if (isBicriterion) {
 					try {
-						potential = CEPotentialOperation.ceMaximize((GTablePotential)output.getUtility(), x);
+						// In the bi-criteria case there is only one utility potential.
+						// Otherwise, first add all the utility potentials.
+						potential = CEPotentialOperation.ceMaximize(
+								(GTablePotential)output.getUtility().get(0), x); 
 					} catch (PotentialOperationException e) {
 						System.err.println("Error in maximization Cost-Effectiveness Potential");
 						System.err.println(e.getStackTrace());
@@ -379,7 +382,8 @@ public class DecompositionAlgorithmArticleCEA {
 		for (TablePotential potential : potentials) {
 			newVars = joinLists(newVars,potential.getVariables());
 		}
-		TreeADDPotential newPot = new TreeADDPotential(newVars,x,getProb?PotentialRole.CONDITIONAL_PROBABILITY:PotentialRole.UNSPECIFIED);
+		TreeADDPotential newPot = new TreeADDPotential(
+				newVars, x, getProb ? PotentialRole.CONDITIONAL_PROBABILITY : PotentialRole.UNSPECIFIED);
 		newPot.setRootVariable(x);
 		List<TreeADDBranch> branches = new ArrayList<>();
 		State[] xStates = x.getStates();
