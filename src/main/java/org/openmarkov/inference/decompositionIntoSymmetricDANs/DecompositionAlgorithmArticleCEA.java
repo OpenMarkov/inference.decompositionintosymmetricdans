@@ -22,7 +22,9 @@ import org.openmarkov.inference.variableElimination.operation.CEPotentialOperati
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -96,18 +98,12 @@ public class DecompositionAlgorithmArticleCEA {
 			ProbNet dan, 
 			List<Variable> conditioningVariables, 
 			EvidenceCase evidenceCase) {
-		DANEvaluationOutputCEA danOutput = null;
-		List<Variable> alwaysObservedVariables = DANOperations.getAlwaysObservedVariables(dan);
-		alwaysObservedVariables.removeAll(conditioningVariables);
-		if (evidenceCase != null){
-			alwaysObservedVariables.removeAll(evidenceCase.getVariables());
-		}
-		// TODO - Check DANOperations.getAsymmetricObservableVariables
+		List<Variable> alwaysObservedVariables = getAlwaysObservedVariablesExceptThoseOnEAndV(dan, conditioningVariables, evidenceCase);
 		List<Variable> asymmetricObservedVariables = DANOperations.getAsymmetricObservableVariables(dan);
-		List<Variable> symmetricObservedVariables = new ArrayList<>();
-		symmetricObservedVariables.addAll(alwaysObservedVariables);
-		symmetricObservedVariables.removeAll(asymmetricObservedVariables);
+		List<Variable> symmetricObservedVariables = getSymmetricObservedVariables(alwaysObservedVariables, asymmetricObservedVariables);
 		List<Variable> newConditioningVariables = joinLists(conditioningVariables, symmetricObservedVariables);
+
+		DANEvaluationOutputCEA danOutput = null;
 		if (DANOperations.isSymmetric(dan, evidenceCase)) {
 			danOutput = conditionalSymmetricEvaluation(dan, newConditioningVariables, evidenceCase);
 			isBicriterion |= danOutput.isBicriterion(); 
@@ -179,6 +175,24 @@ public class DecompositionAlgorithmArticleCEA {
 			e.printStackTrace();
 		}
 		return danEval;    	
+	}
+
+	/**
+	 * @param list1 list of variables
+	 * @param list2 list of variables
+	 * @return Join two list of variables, without duplicates
+	 */
+	public static List<Variable> joinLists(List<Variable> list1, List<Variable> list2) {
+		Set<Variable> auxResult = new LinkedHashSet<Variable>();
+		if (list1 != null) {
+			auxResult.addAll(list1);
+		}
+		if (list2 != null) {
+			auxResult.addAll(list2);
+		}
+		List<Variable> result = new ArrayList<Variable>(auxResult.size());
+		result.addAll(auxResult);
+		return result;
 	}
 
 	/**
@@ -326,14 +340,16 @@ public class DecompositionAlgorithmArticleCEA {
 			ProbNet dan,
 			List<Variable> conditioningVariables,
 			EvidenceCase evidenceCase,
-			Variable x) {
+			Variable noAncestorsVariable) {
 		List<DANEvaluationOutputCEA> x_results = new ArrayList<>();
-		if (x != null) {
-			for (State state : x.getStates()){
-				ProbNet dan_x = DANOperations.instantiate(dan, x, state);
+		if (noAncestorsVariable != null) {
+			for (State state : noAncestorsVariable.getStates()){
+				ProbNet dan_x = DANOperations.instantiate(dan, noAncestorsVariable, state);
 				try {
 					x_results.add(
-						evaluateDSD_CEA(dan_x, conditioningVariables, extendEvidenceCase(evidenceCase, x, state)));
+							evaluateDSD_CEA(
+									dan_x, conditioningVariables, extendEvidenceCase(
+											evidenceCase, noAncestorsVariable, state)));
 				} catch (InvalidStateException | IncompatibleEvidenceException e) {
 					e.printStackTrace();
 				}
@@ -435,23 +451,21 @@ public class DecompositionAlgorithmArticleCEA {
 		return null;
 	}
 
+	private List<Variable> getAlwaysObservedVariablesExceptThoseOnEAndV(ProbNet dan,
+			Collection<Variable> conditioningVariables, EvidenceCase evidenceCase) {
+		Collection<Variable> variables = new LinkedHashSet<>(DANOperations.getAlwaysObservedVariables(dan));
+		variables.removeAll(conditioningVariables);
+		if (evidenceCase != null) {
+			variables.removeAll(evidenceCase.getVariables());
+		}
+		return new ArrayList<Variable>(variables);
+	}
 
-	/**
-	 * @param list1 list of variables
-	 * @param list2 list of variables
-	 * @return Join two list of variables, without duplicates
-	 */
-	public static List<Variable> joinLists(List<Variable> list1, List<Variable> list2) {
-		Set<Variable> auxResult = new LinkedHashSet<Variable>();
-		if (list1 != null) {
-			auxResult.addAll(list1);
-		}
-		if (list2 != null) {
-			auxResult.addAll(list2);
-		}
-		List<Variable> result = new ArrayList<Variable>(auxResult.size());
-		result.addAll(auxResult);
-		return result;
+	private List<Variable> getSymmetricObservedVariables(Collection<Variable> alwaysObservedVariables,
+			Collection<Variable> asymmetricObservedVariables) {
+		Collection<Variable> variables = new LinkedHashSet<>(alwaysObservedVariables);
+		variables.removeAll(asymmetricObservedVariables);
+		return new ArrayList<Variable>(variables);
 	}
 
 }
