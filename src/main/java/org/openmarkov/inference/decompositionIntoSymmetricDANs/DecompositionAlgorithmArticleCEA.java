@@ -134,7 +134,7 @@ public class DecompositionAlgorithmArticleCEA {
 					// Prioritize each decision
 					for (Node decision : candidateDecisions) {
 						ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision.getVariable());
-						x_results.add(evaluateDSD_CEA(prioritizedDAN, newConditioningVariables,evidenceCase));               
+						x_results.add(evaluateDSD_CEA(prioritizedDAN, newConditioningVariables, evidenceCase));               
 					}
 					rootDecision = createDummyVariableOfOrder(candidateDecisions);
 				}
