@@ -32,7 +32,21 @@ public class DecompositionAlgorithmArticleTest {
 		Assert.assertEquals(9.3929, globalUtility.values[0], 0.0001);
 		//Assert.assertNotNull(recursiveEvaluation.getOptimalStrategy());
 	}
+	
+	/*@Test
+	public void testID-A-D1-D2() throws NodeNotFoundException, IncompatibleEvidenceException,
+			UnexpectedInferenceException, NotEvaluableNetworkException {
 
+		ProbNet probNet = pgmxReader.loadProbNet(file, "ID-A-D1-D2.pgmx").getProbNet();
+		long startTime = System.nanoTime();
+		DecompositionAlgorithm recursiveEvaluation = new DecompositionAlgorithm(diabetesDAN);
+		TablePotential globalUtility = recursiveEvaluation.getGlobalUtility();
+		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
+		System.out.println(" Execution time =" +ellapsedTime);
+		Assert.assertEquals(9.8261, globalUtility.values[0], 0.0001);
+		Assert.assertNotNull(recursiveEvaluation.getOptimalStrategy());
+	}		
+	
 	/*@Test
 	public void testDiabetesDAN() throws NodeNotFoundException, IncompatibleEvidenceException,
 			UnexpectedInferenceException, NotEvaluableNetworkException {

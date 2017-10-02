@@ -242,6 +242,7 @@ public class DecompositionAlgorithmArticleCEA {
 				maxResult.add(CEPotentialOperation.ceMaximize(
 						(GTablePotential)x_results_joint.getUtility().get(0), decisionVariable));
 			} catch (PotentialOperationException e) {
+				System.err.println(e.getMessage());
 				e.printStackTrace();
 			}
 		} else {
@@ -322,8 +323,9 @@ public class DecompositionAlgorithmArticleCEA {
 			} else {
 				
 			}
-		} catch (NonProjectablePotentialException | WrongCriterionException e1) {
-			e1.printStackTrace();
+		} catch (NonProjectablePotentialException | WrongCriterionException e) {
+			System.err.println(e.getMessage());
+			e.printStackTrace();
 		}
 		return newOutput;
 	}
@@ -351,6 +353,7 @@ public class DecompositionAlgorithmArticleCEA {
 									dan_x, conditioningVariables, extendEvidenceCase(
 											evidenceCase, noAncestorsVariable, state)));
 				} catch (InvalidStateException | IncompatibleEvidenceException e) {
+					System.err.println(e.getMessage());
 					e.printStackTrace();
 				}
 			}
