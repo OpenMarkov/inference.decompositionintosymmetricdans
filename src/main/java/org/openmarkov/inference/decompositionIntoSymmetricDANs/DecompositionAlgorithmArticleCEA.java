@@ -7,8 +7,11 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
+import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.model.network.*;
 import org.openmarkov.core.model.network.potential.GTablePotential;
+import org.openmarkov.core.model.network.potential.Intervention;
+import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
@@ -27,6 +30,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class DecompositionAlgorithmArticleCEA {
@@ -100,7 +104,8 @@ public class DecompositionAlgorithmArticleCEA {
 			EvidenceCase evidenceCase) {
 		List<Variable> alwaysObservedVariables = getAlwaysObservedVariablesExceptThoseOnEAndV(dan, conditioningVariables, evidenceCase);
 		List<Variable> asymmetricObservedVariables = DANOperations.getAsymmetricObservableVariables(dan);
-		List<Variable> symmetricObservedVariables = getSymmetricObservedVariables(alwaysObservedVariables, asymmetricObservedVariables);
+		List<Variable> symmetricObservedVariables = 
+				getSymmetricObservedVariables(alwaysObservedVariables, asymmetricObservedVariables);
 		List<Variable> newConditioningVariables = joinLists(conditioningVariables, symmetricObservedVariables);
 
 		DANEvaluationOutputCEA danOutput = null;
@@ -110,12 +115,39 @@ public class DecompositionAlgorithmArticleCEA {
 		} 
 		else {
 			if (!asymmetricObservedVariables.isEmpty()) { //If O_A is not empty /
-				Variable noAncestorsVariableX = getOneVariableWithoutAncestors(asymmetricObservedVariables, dan);
-				List<DANEvaluationOutputCEA> variableXResults = evaluateDSDForEachStateOfVariable(
-						dan, newConditioningVariables, evidenceCase, noAncestorsVariableX);
-				DANEvaluationOutputCEA noAncestorsResultsJoint = null;
-				noAncestorsResultsJoint = joinDANEvaluationOutputs(variableXResults, noAncestorsVariableX, true);
-				danOutput = operateChanceVariableElimination(noAncestorsVariableX, noAncestorsResultsJoint);      	
+				List<Variable> noAncestorsVariablesX = new ArrayList<Variable>(getVariablesWithoutAncestors(asymmetricObservedVariables, dan));
+				int numVariablesWithoutAncestors = noAncestorsVariablesX.size();
+				if (numVariablesWithoutAncestors > 0) {
+					DANEvaluationOutputCEA[] danOuputs = new DANEvaluationOutputCEA[numVariablesWithoutAncestors];
+					int i = 0;
+					for (Variable noAncestorsVariableX : noAncestorsVariablesX) {
+						List<DANEvaluationOutputCEA> variableXResults = evaluateDSDForEachStateOfVariable(
+								dan, newConditioningVariables, evidenceCase, noAncestorsVariableX);
+						DANEvaluationOutputCEA noAncestorsResultsJoint = null;
+						noAncestorsResultsJoint = joinDANEvaluationOutputs(variableXResults, noAncestorsVariableX, true);
+						danOuputs[i++] = operateChanceVariableElimination(noAncestorsVariableX, noAncestorsResultsJoint);      	
+					}
+					// Add probabilities and utilities
+					List<TablePotential> probabilities = new ArrayList<TablePotential>();
+					List<TablePotential> conditionedProbs = new ArrayList<TablePotential>();
+					List<TablePotential> utilities = new ArrayList<TablePotential>();
+					for (i = 0; i < numVariablesWithoutAncestors; i++) {
+						probabilities.addAll(danOuputs[i].getProbability());
+						List<Variable> x = new ArrayList<Variable>(1);
+						x.add(noAncestorsVariablesX.get(i));
+						for (int j = 0; j < danOuputs[i].getProbability().size(); j++) {
+							TablePotential aux = danOuputs[i].getProbability().get(j);
+							TablePotential conditionedProb = DiscretePotentialOperations.divide(
+									danOuputs[i].getProbability().get(j),   // prob all variables 
+									DiscretePotentialOperations.marginalize(aux, x)); // marginal
+							conditionedProbs.add(conditionedProb);
+							List<TablePotential> toMultiply = new ArrayList<TablePotential>(2);
+							toMultiply.add(conditionedProb);
+							toMultiply.add(danOuputs[i].getUtility().get(j));
+							utilities.add(DiscretePotentialOperations.multiply(toMultiply));
+						}
+					}
+				} 
 
 			} else {
 				List<TablePotential> maximumAsList;
@@ -279,7 +311,7 @@ public class DecompositionAlgorithmArticleCEA {
 		boolean utilFound = false;
 		for (int i=0;i<potentials.size()&&!utilFound;i++){
 			TablePotential aux = potentials.get(i);
-			if (aux.isAdditive()){ 
+			if (aux.isAdditive()) { 
 				utilFound = true;
 				util = aux;
 			}
@@ -437,21 +469,23 @@ public class DecompositionAlgorithmArticleCEA {
 	/**
 	 * @param variables. <code>List</code> of <code>Variable</code>
 	 * @param dan. <code>ProbNet</code>
-	 * @return A variable without ancestors if it exists, otherwise, <code>null</code>.
+	 * @return A list of variables without ancestors.
 	 */
-	private Variable getOneVariableWithoutAncestors(Collection<Variable> variables, ProbNet dan) {
+	private Collection<Variable> getVariablesWithoutAncestors(Collection<Variable> variables, ProbNet dan) {
+		Collection<Variable> variablesWihoutAncestor = new ArrayList<Variable>();
 		for (Variable candidate : variables) {
 			Collection<Node> nodeAncestors = ProbNetOperations.getNodeAncestors(dan.getNode(candidate));
 			if (nodeAncestors.size() == 0) {
-				return candidate;
-			}
-			Collection<Variable> ancestorsVariables = new HashSet<>(ProbNet.getVariables(nodeAncestors)); 
-			ancestorsVariables.retainAll(variables);
-			if (ancestorsVariables.size() == 0) {
-				return candidate;
+				variablesWihoutAncestor.add(candidate);
+			} else {
+				Collection<Variable> ancestorsVariables = new HashSet<>(ProbNet.getVariables(nodeAncestors)); 
+				ancestorsVariables.retainAll(variables);
+				if (ancestorsVariables.size() == 0) {
+					variablesWihoutAncestor.add(candidate);
+				}
 			}
 		}    	
-		return null;
+		return variablesWihoutAncestor;
 	}
 
 	private List<Variable> getAlwaysObservedVariablesExceptThoseOnEAndV(ProbNet dan,
