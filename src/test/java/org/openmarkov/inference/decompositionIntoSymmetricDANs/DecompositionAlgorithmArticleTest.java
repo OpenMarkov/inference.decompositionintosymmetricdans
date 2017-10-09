@@ -28,9 +28,10 @@ public class DecompositionAlgorithmArticleTest {
     
 	private String networkTestName = "ID-A-D1-D2.pgmx";
 
-	private String networks[] = {"DAN-test-1.pgmx", "DAN-test-2.pgmx", "DAN-test-3.pgmx", 
-			"DAN-test-4.pgmx", "ID-test-1.pgmx", "ID-test-2.pgmx", "ID-test-3.pgmx", "ID-A-D1-D2.pgmx"};
+//	private String networks[] = {"DAN-test-1.pgmx", "DAN-test-2.pgmx", "DAN-test-3.pgmx", 
+//			"DAN-test-4.pgmx", "ID-test-1.pgmx", "ID-test-2.pgmx", "ID-test-3.pgmx", "ID-A-D1-D2.pgmx"};
 
+	private String networks[] = { "DAN-test-4.pgmx"};
 
 	@Before
     public void setUp() throws Exception {
@@ -41,20 +42,20 @@ public class DecompositionAlgorithmArticleTest {
 		reader = new PGMXReader();
     }
 
-	@Test
-	public void testDecideTestDAN() throws IncompatibleEvidenceException, UnexpectedInferenceException, 
-			NodeNotFoundException, NotEvaluableNetworkException
-	{
-		ProbNet decideTestDAN = DANFactory.buildDecideTestDAN();
-		long startTime = System.nanoTime();
-		DANDecompositionAlgorithm dsd = new DANDecompositionAlgorithm();
-		DANEvaluationOutput output = dsd.evaluate(decideTestDAN);
-		TablePotential globalUtility = output.getUtility().get(0);
-		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
-		System.out.println(" Execution time =" +ellapsedTime);
-		Assert.assertEquals(9.3929, globalUtility.values[0], 0.0001);
-		//Assert.assertNotNull(recursiveEvaluation.getOptimalStrategy());
-	}
+//	@Test
+//	public void testDecideTestDAN() throws IncompatibleEvidenceException, UnexpectedInferenceException, 
+//			NodeNotFoundException, NotEvaluableNetworkException
+//	{
+//		ProbNet decideTestDAN = DANFactory.buildDecideTestDAN();
+//		long startTime = System.nanoTime();
+//		DANDecompositionAlgorithm dsd = new DANDecompositionAlgorithm();
+//		DANEvaluationOutput output = dsd.evaluate(decideTestDAN);
+//		TablePotential globalUtility = output.getUtility().get(0);
+//		long ellapsedTime = (System.nanoTime() - startTime) / 1000000;
+//		System.out.println(" Execution time =" +ellapsedTime);
+//		Assert.assertEquals(9.3929, globalUtility.values[0], 0.0001);
+//		//Assert.assertNotNull(recursiveEvaluation.getOptimalStrategy());
+//	}
 	
 	@Test
 	public void testNetworks() throws Exception {

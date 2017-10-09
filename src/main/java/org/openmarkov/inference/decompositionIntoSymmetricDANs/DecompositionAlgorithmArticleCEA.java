@@ -111,70 +111,120 @@ public class DecompositionAlgorithmArticleCEA {
 		DANEvaluationOutputCEA danOutput = null;
 		if (DANOperations.isSymmetric(dan, evidenceCase)) {
 			danOutput = conditionalSymmetricEvaluation(dan, newConditioningVariables, evidenceCase);
-			isBicriterion |= danOutput.isBicriterion(); 
-		} 
-		else {
-			if (!asymmetricObservedVariables.isEmpty()) { //If O_A is not empty /
-				List<Variable> noAncestorsVariablesX = new ArrayList<Variable>(getVariablesWithoutAncestors(asymmetricObservedVariables, dan));
-				int numVariablesWithoutAncestors = noAncestorsVariablesX.size();
-				if (numVariablesWithoutAncestors > 0) {
-					DANEvaluationOutputCEA[] danOuputs = new DANEvaluationOutputCEA[numVariablesWithoutAncestors];
-					int i = 0;
-					for (Variable noAncestorsVariableX : noAncestorsVariablesX) {
-						List<DANEvaluationOutputCEA> variableXResults = evaluateDSDForEachStateOfVariable(
-								dan, newConditioningVariables, evidenceCase, noAncestorsVariableX);
-						DANEvaluationOutputCEA noAncestorsResultsJoint = null;
-						noAncestorsResultsJoint = joinDANEvaluationOutputs(variableXResults, noAncestorsVariableX, true);
-						danOuputs[i++] = operateChanceVariableElimination(noAncestorsVariableX, noAncestorsResultsJoint);      	
-					}
-					// Add probabilities and utilities
-					List<TablePotential> probabilities = new ArrayList<TablePotential>();
-					List<TablePotential> conditionedProbs = new ArrayList<TablePotential>();
-					List<TablePotential> utilities = new ArrayList<TablePotential>();
-					for (i = 0; i < numVariablesWithoutAncestors; i++) {
-						probabilities.addAll(danOuputs[i].getProbability());
-						List<Variable> x = new ArrayList<Variable>(1);
-						x.add(noAncestorsVariablesX.get(i));
-						for (int j = 0; j < danOuputs[i].getProbability().size(); j++) {
-							TablePotential aux = danOuputs[i].getProbability().get(j);
-							TablePotential conditionedProb = DiscretePotentialOperations.divide(
-									danOuputs[i].getProbability().get(j),   // prob all variables 
-									DiscretePotentialOperations.marginalize(aux, x)); // marginal
-							conditionedProbs.add(conditionedProb);
-							List<TablePotential> toMultiply = new ArrayList<TablePotential>(2);
-							toMultiply.add(conditionedProb);
-							toMultiply.add(danOuputs[i].getUtility().get(j));
-							utilities.add(DiscretePotentialOperations.multiply(toMultiply));
-						}
-					}
-				} 
-
-			} else {
-				List<TablePotential> maximumAsList;
-				Variable rootDecision;
-				List<DANEvaluationOutputCEA> x_results;
-				danOutput = new DANEvaluationOutputCEA();
-				if (DANOperations.getNextDecisions(dan).size() == 1) { // If exactly one decision D can be made first
-					Variable decisionVariable = DANOperations.getNextDecisions(dan).get(0).getVariable();
-					x_results = evaluateDSDForEachStateOfVariable(
-							dan, newConditioningVariables, evidenceCase, decisionVariable);	            
-					rootDecision = decisionVariable;
-				} else {
-					// Get the decisions that can be made first
-					List<Node> candidateDecisions = DANOperations.getNextDecisions(dan);
-					x_results = new ArrayList<>();
-					// Prioritize each decision
-					for (Node decision : candidateDecisions) {
-						ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision.getVariable());
-						x_results.add(evaluateDSD_CEA(prioritizedDAN, newConditioningVariables, evidenceCase));               
-					}
-					rootDecision = createDummyVariableOfOrder(candidateDecisions);
-				}
-				List<TablePotential> probability = x_results.get(0).getProbability();
-				danOutput.setProbability(probability);
-				maximumAsList = joinResultsAndMaximize(rootDecision, x_results);
-				danOutput.setUtility(maximumAsList);
-			}	        
+			isBicriterion |= danOutput.isBicriterion();
+			
+		} else {
+			// TODO Continuar en casa
+//			if (!asymmetricObservedVariables.isEmpty()) { //If O_A is not empty /
+//				List<Variable> noAncestorsVariablesX = new ArrayList<Variable>(getVariablesWithoutAncestors(asymmetricObservedVariables, dan));
+//				if (!noAncestorsVariablesX.isEmpty()) {
+//					Variable firstNoAncestorsVariableX = noAncestorsVariablesX.get(0);
+//					int numStates = firstNoAncestorsVariableX.getNumStates();
+//					DANEvaluationOutputCEA[] danOuputs = new DANEvaluationOutputCEA[numStates];
+//					for (int i = 0; i < numStates; i++) {
+//						List<DANEvaluationOutputCEA> variableXResults = evaluateDSDForEachStateOfVariable(
+//								dan, newConditioningVariables, evidenceCase, firstNoAncestorsVariableX);
+//						
+//						// TODO Chech this tree lines
+//						DANEvaluationOutputCEA noAncestorsResultsJoint = null;
+//						noAncestorsResultsJoint = joinDANEvaluationOutputs(variableXResults, firstNoAncestorsVariableX, true);
+//						danOuputs[i] = operateChanceVariableElimination(firstNoAncestorsVariableX, noAncestorsResultsJoint);      	
+//					}
+//					// Add probabilities and utilities
+//					List<TablePotential> probabilities = new ArrayList<TablePotential>();
+//					for (int i = 0; i < numStates; i++) {
+//						probabilities.addAll(danOuputs[i].getProbability());
+//					}
+//					TablePotential marginalProbability = null;
+//					if (!isBicriterion) {
+//						marginalProbability = DiscretePotentialOperations.marginalize(probabilities, firstNoAncestorsVariableX);
+//					} else {
+//						marginalProbability = CEOperations.sum(probabilities);
+//					}
+//					
+//					List<TablePotential> conditionedProbs = new ArrayList<TablePotential>();
+//					List<TablePotential> utilities = new ArrayList<TablePotential>();
+//					for (int i = 0; i < numStates; i++) {
+//						probabilities.addAll(danOuputs[i].getProbability());
+//						List<Variable> x = new ArrayList<Variable>(1);
+//						x.add(noAncestorsVariablesX.get(i));
+//						for (int j = 0; j < danOuputs[i].getProbability().size(); j++) {
+//							TablePotential aux = danOuputs[i].getProbability().get(j);
+//							TablePotential conditionedProb = DiscretePotentialOperations.divide(
+//									danOuputs[i].getProbability().get(j),   // prob all variables 
+//									DiscretePotentialOperations.marginalize(aux, x)); // marginal
+//							conditionedProbs.add(conditionedProb);
+//							List<TablePotential> toMultiply = new ArrayList<TablePotential>(2);
+//							toMultiply.add(conditionedProb);
+//							toMultiply.add(danOuputs[i].getUtility().get(j));
+//							utilities.add(DiscretePotentialOperations.multiply(toMultiply));
+//						}
+//					}
+//
+//				}
+//				
+//				
+//				
+//				
+//				int numVariablesWithoutAncestors = noAncestorsVariablesX.size();
+//				if (numVariablesWithoutAncestors > 0) {
+//					DANEvaluationOutputCEA[] danOuputs = new DANEvaluationOutputCEA[numVariablesWithoutAncestors];
+//					int i = 0;
+//					for (Variable noAncestorsVariableX : noAncestorsVariablesX) {
+//						List<DANEvaluationOutputCEA> variableXResults = evaluateDSDForEachStateOfVariable(
+//								dan, newConditioningVariables, evidenceCase, noAncestorsVariableX);
+//						DANEvaluationOutputCEA noAncestorsResultsJoint = null;
+//						noAncestorsResultsJoint = joinDANEvaluationOutputs(variableXResults, noAncestorsVariableX, true);
+//						danOuputs[i++] = operateChanceVariableElimination(noAncestorsVariableX, noAncestorsResultsJoint);      	
+//					}
+//					// Add probabilities and utilities
+//					List<TablePotential> probabilities = new ArrayList<TablePotential>();
+//					List<TablePotential> conditionedProbs = new ArrayList<TablePotential>();
+//					List<TablePotential> utilities = new ArrayList<TablePotential>();
+//					for (i = 0; i < numVariablesWithoutAncestors; i++) {
+//						probabilities.addAll(danOuputs[i].getProbability());
+//						List<Variable> x = new ArrayList<Variable>(1);
+//						x.add(noAncestorsVariablesX.get(i));
+//						for (int j = 0; j < danOuputs[i].getProbability().size(); j++) {
+//							TablePotential aux = danOuputs[i].getProbability().get(j);
+//							TablePotential conditionedProb = DiscretePotentialOperations.divide(
+//									danOuputs[i].getProbability().get(j),   // prob all variables 
+//									DiscretePotentialOperations.marginalize(aux, x)); // marginal
+//							conditionedProbs.add(conditionedProb);
+//							List<TablePotential> toMultiply = new ArrayList<TablePotential>(2);
+//							toMultiply.add(conditionedProb);
+//							toMultiply.add(danOuputs[i].getUtility().get(j));
+//							utilities.add(DiscretePotentialOperations.multiply(toMultiply));
+//						}
+//					}
+//				} 
+//
+//			} else {
+//				List<TablePotential> maximumAsList;
+//				Variable rootDecision;
+//				List<DANEvaluationOutputCEA> x_results;
+//				danOutput = new DANEvaluationOutputCEA();
+//				if (DANOperations.getNextDecisions(dan).size() == 1) { // If exactly one decision D can be made first
+//					Variable decisionVariable = DANOperations.getNextDecisions(dan).get(0).getVariable();
+//					x_results = evaluateDSDForEachStateOfVariable(
+//							dan, newConditioningVariables, evidenceCase, decisionVariable);	            
+//					rootDecision = decisionVariable;
+//				} else {
+//					// Get the decisions that can be made first
+//					List<Node> candidateDecisions = DANOperations.getNextDecisions(dan);
+//					x_results = new ArrayList<>();
+//					// Prioritize each decision
+//					for (Node decision : candidateDecisions) {
+//						ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision.getVariable());
+//						x_results.add(evaluateDSD_CEA(prioritizedDAN, newConditioningVariables, evidenceCase));               
+//					}
+//					rootDecision = createDummyVariableOfOrder(candidateDecisions);
+//				}
+//				List<TablePotential> probability = x_results.get(0).getProbability();
+//				danOutput.setProbability(probability);
+//				maximumAsList = joinResultsAndMaximize(rootDecision, x_results);
+//				danOutput.setUtility(maximumAsList);
+//			}	        
 		}
 
 		for (Variable auxSymVariable: symmetricObservedVariables){        	
