@@ -2,8 +2,9 @@ package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
 import junit.framework.Assert;
 
+import static org.junit.Assert.assertNotNull;
+
 import java.io.File;
-import java.io.Reader;
 import java.net.URL;
 import java.util.List;
 
@@ -19,13 +20,26 @@ import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.inference.decompositionIntoSymmetricDANs.DANEvaluationOutput;
 import org.openmarkov.inference.decompositionIntoSymmetricDANs.DecompositionAlgorithmArticleCEA.DANEvaluationOutputCEA;
 import org.openmarkov.io.probmodel.reader.PGMXReader;
-import org.openmarkov.io.probmodel.reader.ReaderFactory;
 
 public class DecompositionAlgorithmArticleTest {
 	
+    private String rootPath;
+    private PGMXReader reader;
+    
+	private String networkTestName = "ID-A-D1-D2.pgmx";
+
+	private String networks[] = {"DAN-test-1.pgmx", "DAN-test-2.pgmx", "DAN-test-3.pgmx", 
+			"DAN-test-4.pgmx", "ID-test-1.pgmx", "ID-test-2.pgmx", "ID-test-3.pgmx", "ID-A-D1-D2.pgmx"};
+
+
 	@Before
-	public void setUp() throws Exception {
-	}
+    public void setUp() throws Exception {
+    	URL url = getClass().getClassLoader ().getResource (networkTestName);
+		File file = new File(url.getPath());
+		String absolutePath = file.getAbsolutePath();
+		rootPath = absolutePath.substring(0, absolutePath.length() - networkTestName.length());
+		reader = new PGMXReader();
+    }
 
 	@Test
 	public void testDecideTestDAN() throws IncompatibleEvidenceException, UnexpectedInferenceException, 
@@ -43,29 +57,22 @@ public class DecompositionAlgorithmArticleTest {
 	}
 	
 	@Test
-	public void testIDAD1D2() throws Exception {
-		try {
-			String networkTestName = "ID-A-D1-D2.pgmx";
-	    	URL url = getClass().getClassLoader ().getResource (networkTestName);
-			File file = new File(url.getPath());
-			String absolutePath = file.getAbsolutePath();
-			String rootPath = absolutePath.substring(0, absolutePath.length() - networkTestName.length());
-			PGMXReader reader = ReaderFactory.getReader("0.5");
-			ProbNet probNet = reader.loadProbNet(rootPath + networkTestName);
-			
-			DecompositionAlgorithmArticleCEA algorithm = new DecompositionAlgorithmArticleCEA();
-			DANEvaluationOutputCEA eval = algorithm.evaluateDSD(probNet);
-			List<TablePotential> probabilities = eval.getProbability();
-			for (TablePotential potential : probabilities) {
-				System.out.println(potential);
+	public void testNetworks() throws Exception {
+		for (int i = 0; i < networks.length; i++) {
+			try {
+				ProbNet probNet = reader.loadProbNet(rootPath + networks[i]);
+
+				DecompositionAlgorithmArticleCEA algorithm = new DecompositionAlgorithmArticleCEA();
+				DANEvaluationOutputCEA eval = algorithm.evaluateDSD(probNet);
+				List<TablePotential> probabilities = eval.getProbability();
+				assertNotNull(probabilities);
+				List<TablePotential> utilities = eval.getUtility();
+				assertNotNull(utilities);
+			} catch (Exception e) {
+				System.out.println(e.getMessage());
+				System.err.println(e.getStackTrace());
 			}
-			List<TablePotential> utilities = eval.getUtility();
-			for (TablePotential potential : utilities) {
-				System.out.println(potential);
-			}
-		} catch (Exception e) {
-			System.err.println(e.getMessage());
-			System.err.println(e.getStackTrace());
+
 		}
 	}		
 	

@@ -490,8 +490,10 @@ public class DecompositionAlgorithmArticleCEA {
 
 	private List<Variable> getAlwaysObservedVariablesExceptThoseOnEAndV(ProbNet dan,
 			Collection<Variable> conditioningVariables, EvidenceCase evidenceCase) {
-		Collection<Variable> variables = new LinkedHashSet<>(DANOperations.getAlwaysObservedVariables(dan));
-		variables.removeAll(conditioningVariables);
+		Collection<Variable> variables = new HashSet<>(DANOperations.getAlwaysObservedVariables(dan));
+		if (conditioningVariables != null) {
+			variables.removeAll(conditioningVariables);
+		}
 		if (evidenceCase != null) {
 			variables.removeAll(evidenceCase.getVariables());
 		}
@@ -500,7 +502,7 @@ public class DecompositionAlgorithmArticleCEA {
 
 	private List<Variable> getSymmetricObservedVariables(Collection<Variable> alwaysObservedVariables,
 			Collection<Variable> asymmetricObservedVariables) {
-		Collection<Variable> variables = new LinkedHashSet<>(alwaysObservedVariables);
+		Collection<Variable> variables = new HashSet<>(alwaysObservedVariables);
 		variables.removeAll(asymmetricObservedVariables);
 		return new ArrayList<Variable>(variables);
 	}

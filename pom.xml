@@ -24,5 +24,10 @@
             <scope>test</scope>
             <type>test-jar</type>
         </dependency>
+        <dependency>
+            <groupId>org.openmarkov</groupId>
+            <artifactId>org.openmarkov.io.probmodelxml</artifactId>
+            <version>${openmarkov.version}</version>
+        </dependency>
     </dependencies>
 </project>
