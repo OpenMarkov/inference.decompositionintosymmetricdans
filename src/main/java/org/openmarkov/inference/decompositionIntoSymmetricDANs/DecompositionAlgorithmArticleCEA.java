@@ -1,40 +1,40 @@
-package org.openmarkov.inference.decompositionIntoSymmetricDANs;
-
-import org.openmarkov.core.exception.IncompatibleEvidenceException;
-import org.openmarkov.core.exception.InvalidStateException;
-import org.openmarkov.core.exception.NonProjectablePotentialException;
-import org.openmarkov.core.exception.NotEvaluableNetworkException;
-import org.openmarkov.core.exception.PotentialOperationException;
-import org.openmarkov.core.exception.UnexpectedInferenceException;
-import org.openmarkov.core.exception.WrongCriterionException;
-import org.openmarkov.core.inference.InferenceAlgorithm;
-import org.openmarkov.core.model.network.*;
-import org.openmarkov.core.model.network.potential.GTablePotential;
-import org.openmarkov.core.model.network.potential.Intervention;
-import org.openmarkov.core.model.network.potential.Potential;
-import org.openmarkov.core.model.network.potential.PotentialRole;
-import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.core.model.network.potential.treeadd.TreeADDBranch;
-import org.openmarkov.core.model.network.potential.treeadd.TreeADDPotential;
-import org.openmarkov.inference.tasks.VariableElimination.VEResolution;
-import org.openmarkov.inference.variableElimination.operation.CEPotentialOperation;
-//import org.openmarkov.io.probmodel.PGMXWriter;
-
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
-public class DecompositionAlgorithmArticleCEA {
-
+//package org.openmarkov.inference.decompositionIntoSymmetricDANs;
+//
+//import org.openmarkov.core.exception.IncompatibleEvidenceException;
+//import org.openmarkov.core.exception.InvalidStateException;
+//import org.openmarkov.core.exception.NonProjectablePotentialException;
+//import org.openmarkov.core.exception.NotEvaluableNetworkException;
+//import org.openmarkov.core.exception.PotentialOperationException;
+//import org.openmarkov.core.exception.UnexpectedInferenceException;
+//import org.openmarkov.core.exception.WrongCriterionException;
+//import org.openmarkov.core.inference.InferenceAlgorithm;
+//import org.openmarkov.core.model.network.*;
+//import org.openmarkov.core.model.network.potential.GTablePotential;
+//import org.openmarkov.core.model.network.potential.Intervention;
+//import org.openmarkov.core.model.network.potential.Potential;
+//import org.openmarkov.core.model.network.potential.PotentialRole;
+//import org.openmarkov.core.model.network.potential.TablePotential;
+//import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+//import org.openmarkov.core.model.network.potential.treeadd.TreeADDBranch;
+//import org.openmarkov.core.model.network.potential.treeadd.TreeADDPotential;
+//import org.openmarkov.inference.tasks.VariableElimination.VEResolution;
+//import org.openmarkov.inference.variableElimination.operation.CEPotentialOperation;
+////import org.openmarkov.io.probmodel.PGMXWriter;
+//
+//
+//import java.util.ArrayList;
+//import java.util.Arrays;
+//import java.util.Collection;
+//import java.util.HashMap;
+//import java.util.HashSet;
+//import java.util.LinkedHashMap;
+//import java.util.LinkedHashSet;
+//import java.util.List;
+//import java.util.Map;
+//import java.util.Set;
+//
+//public class DecompositionAlgorithmArticleCEA {
+//
 //	/** Struct class to store output results: probability, utility (that can be unicriteria 
 //	 * (<code>List</code> of <code>TablePotential</code>) or bicriteria (<code>List</code> of 
 //	 * <code>GTablePotential</code> of <code>CEP</code>s)) 
@@ -68,10 +68,11 @@ public class DecompositionAlgorithmArticleCEA {
 //			ProbNet dan, 
 //			List<Variable> conditioningVariables, 
 //			EvidenceCase evidenceCase) {
+//		
 //		List<Variable> alwaysObservedVariables = getAlwaysObservedVariablesExceptThoseOnEAndV(dan, conditioningVariables, evidenceCase);
 //		List<Variable> asymmetricObservedVariables = DANOperations.getAsymmetricObservableVariables(dan);
-//		List<Variable> symmetricObservedVariables = 
-//				getSymmetricObservedVariables(alwaysObservedVariables, asymmetricObservedVariables);
+//		List<Variable> symmetricObservedVariables = getSymmetricObservedVariables(
+//				alwaysObservedVariables, asymmetricObservedVariables);
 //		List<Variable> newConditioningVariables = joinLists(conditioningVariables, symmetricObservedVariables);
 //
 //		DANEvaluationOutputCEA danOutput = null;
@@ -80,9 +81,9 @@ public class DecompositionAlgorithmArticleCEA {
 //			isBicriterion |= danOutput.isBicriterion;
 //			
 //		} else {
+//			
 //			if (!asymmetricObservedVariables.isEmpty()) { //If O_A is not empty /
-//				List<Variable> noAncestorsVariablesX = new ArrayList<Variable>(
-//						getVariablesWithoutAncestors(asymmetricObservedVariables, dan));
+//				List<Variable> noAncestorsVariablesX = getVariablesWithoutAncestors(asymmetricObservedVariables, dan);
 //				if (!noAncestorsVariablesX.isEmpty()) {
 //					Variable variableX = noAncestorsVariablesX.get(0);
 //					int numStatesX = variableX.getNumStates();
@@ -90,6 +91,11 @@ public class DecompositionAlgorithmArticleCEA {
 //					for (int i = 0; i < numStatesX; i++) {
 //						List<DANEvaluationOutputCEA> variableXResults = evaluateDSDForEachStateOfVariable(
 //								dan, newConditioningVariables, evidenceCase, variableX);
+//						List<TablePotential> probabilities = extractProbabilities(variableXResults);
+//						TablePotential probability = DiscretePotentialOperations.sum(probabilities);
+//						List<TablePotential> conditionedProbability = getConditionedProbability(probabilities, probability);
+//						List<TablePotential> utilities = extractUtilities(variableXResults);
+//						TablePotential utility = getUtility(conditionedProbability, utilities);
 //						
 //						// TODO Chech this tree lines
 //						DANEvaluationOutputCEA noAncestorsResultsJoint = null;
@@ -195,7 +201,6 @@ public class DecompositionAlgorithmArticleCEA {
 //
 //		return danOutput;
 //	}
-//
 //	/**
 //	 * @param dan
 //	 * @param conditioningVariables
@@ -204,21 +209,18 @@ public class DecompositionAlgorithmArticleCEA {
 //	 */
 //	public DANEvaluationOutputCEA conditionalSymmetricEvaluation(
 //			ProbNet dan, List<Variable> conditioningVariables, EvidenceCase evidenceCase) {
-//		DANEvaluationOutputCEA danEval = null;
 //		try {
-//			VEResolution veResolution = null;
-//			veResolution = new VEResolution(dan, evidenceCase, conditioningVariables);
-//			danEval = new DANEvaluationOutputCEA();
+//			DANEvaluationOutputCEA danEval = new DANEvaluationOutputCEA();
+//			VEResolution veResolution = new VEResolution(dan, evidenceCase, conditioningVariables);
 //			danEval.probability = veResolution.getProbability();
-////			if (!isBicriterion) {
-//				danEval.utility = veResolution.getUtility();
-////          } else {
-////		    }
+//			danEval.utility = veResolution.getUtility();
+//			danEval.isBicriterion = danEval.utility.isAdditive();
+//			return danEval;
 //		} catch (NotEvaluableNetworkException | IncompatibleEvidenceException | UnexpectedInferenceException e) {
 //			System.err.println(e.getMessage());
-//			e.printStackTrace();
+//			System.err.println(e.getStackTrace());
 //		}
-//		return danEval;    	
+//		return null;    	
 //	}
 //
 //	/**
@@ -315,34 +317,17 @@ public class DecompositionAlgorithmArticleCEA {
 //
 //	/**
 //	 * @param potentials
-//	 * @return
-//	 */
-//	//TODO Ver TODO del método firstUtilityPotential...
-//	private TablePotential getUtilityPotential(List<TablePotential> potentials){
-//		TablePotential util = null;
-//		boolean utilFound = false;
-//		for (int i=0;i<potentials.size()&&!utilFound;i++){
-//			TablePotential aux = potentials.get(i);
-//			if (aux.isAdditive()) { 
-//				utilFound = true;
-//				util = aux;
-//			}
-//		}
-//		return util;
-//	}
-//	
-//	/**
-//	 * @param potentials
 //	 * @return TablePotential
 //	 */
 //	//TODO Manolo> Manuel, tengo que revisar los métodos getUtilityPotential y firstUtilityPotential
 //	// para ver si tras eliminar el valor UTILS_2 de PotentialRole ya no hace falta hacer la maniobra del if (result==null) 
-//	private TablePotential firstUtilityPotential(List<TablePotential> potentials){
-//		TablePotential result = getUtilityPotential(potentials);
-//		if (result==null){ // TODO Comprobar si esto es un error
-//			result = potentials.get(0);
+//	private TablePotential firstUtilityPotential(List<TablePotential> potentials) {
+//		for (TablePotential potential : potentials) {
+//			if (potential.isAdditive()) { 
+//				return potential;
+//			}
 //		}
-//		return result;		
+//		return null;
 //	}
 //
 //	/**
@@ -355,14 +340,14 @@ public class DecompositionAlgorithmArticleCEA {
 //			List<DANEvaluationOutputCEA> x_results, Variable x, boolean includeProbabilityPotentials) {
 //		DANEvaluationOutputCEA newOutput = new DANEvaluationOutputCEA();
 //		for (int i = 0; !isBicriterion && x_results.size() < i; i++) {
-//			isBicriterion |= x_results.get(i).isBicriterion();
+//			isBicriterion |= x_results.get(i).isBicriterion;
 //		}
 //		try {
 //			if (!isBicriterion) {
-//				newOutput.setProbability(includeProbabilityPotentials ? 
+//				newOutput.probability = includeProbabilityPotentials ? 
 //							joinPotentials(true, x_results, x) 
 //						: 
-//							null);
+//							null;
 //				newOutput.setUtility(joinPotentials(false, x_results, x));
 //			} else {
 //				
@@ -398,7 +383,7 @@ public class DecompositionAlgorithmArticleCEA {
 //											evidenceCase, noAncestorsVariable, state)));
 //				} catch (InvalidStateException | IncompatibleEvidenceException e) {
 //					System.err.println(e.getMessage());
-//					e.printStackTrace();
+//					System.err.println(e.getStackTrace());
 //				}
 //			}
 //		}
@@ -483,25 +468,33 @@ public class DecompositionAlgorithmArticleCEA {
 //	 * @param dan. <code>ProbNet</code>
 //	 * @return A list of variables without ancestors.
 //	 */
-//	private Collection<Variable> getVariablesWithoutAncestors(Collection<Variable> variables, ProbNet dan) {
-//		Collection<Variable> variablesWihoutAncestor = new ArrayList<Variable>();
-//		for (Variable candidate : variables) {
-//			Collection<Node> nodeAncestors = ProbNetOperations.getNodeAncestors(dan.getNode(candidate));
+//	private List<Variable> getVariablesWithoutAncestors(Collection<Variable> variables, ProbNet dan) {
+//		List<Variable> variablesWihoutAncestor = new ArrayList<Variable>();
+//		for (Variable candidateVariable : variables) {
+//			Collection<Node> nodeAncestors = ProbNetOperations.getNodeAncestors(dan.getNode(candidateVariable));
 //			if (nodeAncestors.size() == 0) {
-//				variablesWihoutAncestor.add(candidate);
+//				variablesWihoutAncestor.add(candidateVariable);
 //			} else {
 //				Collection<Variable> ancestorsVariables = new HashSet<>(ProbNet.getVariables(nodeAncestors)); 
 //				ancestorsVariables.retainAll(variables);
 //				if (ancestorsVariables.size() == 0) {
-//					variablesWihoutAncestor.add(candidate);
+//					variablesWihoutAncestor.add(candidateVariable);
 //				}
 //			}
 //		}    	
 //		return variablesWihoutAncestor;
 //	}
 //
-//	private List<Variable> getAlwaysObservedVariablesExceptThoseOnEAndV(ProbNet dan,
-//			Collection<Variable> conditioningVariables, EvidenceCase evidenceCase) {
+//	/**
+//	 * @param dan
+//	 * @param conditioningVariables
+//	 * @param evidenceCase
+//	 * @return List of variables
+//	 */
+//	private List<Variable> getAlwaysObservedVariablesExceptThoseOnEAndV(
+//			ProbNet dan,
+//			Collection<Variable> conditioningVariables, 
+//			EvidenceCase evidenceCase) {
 //		Collection<Variable> variables = new HashSet<>(DANOperations.getAlwaysObservedVariables(dan));
 //		if (conditioningVariables != null) {
 //			variables.removeAll(conditioningVariables);
@@ -512,11 +505,74 @@ public class DecompositionAlgorithmArticleCEA {
 //		return new ArrayList<Variable>(variables);
 //	}
 //
-//	private List<Variable> getSymmetricObservedVariables(Collection<Variable> alwaysObservedVariables,
+//	/**
+//	 * @param alwaysObservedVariables
+//	 * @param asymmetricObservedVariables
+//	 * @return List of variables
+//	 */
+//	private List<Variable> getSymmetricObservedVariables(
+//			Collection<Variable> alwaysObservedVariables,
 //			Collection<Variable> asymmetricObservedVariables) {
 //		Collection<Variable> variables = new HashSet<>(alwaysObservedVariables);
 //		variables.removeAll(asymmetricObservedVariables);
 //		return new ArrayList<Variable>(variables);
 //	}
+//	
+//	/**
+//	 * @param danEvaluations
+//	 * @return List of TablePotentials with the probabilities.
+//	 */
+//	private List<TablePotential> extractProbabilities(List<DANEvaluationOutputCEA> danEvaluations) {
+//		List<TablePotential> probabilities = new ArrayList<TablePotential>(danEvaluations.size());
+//		for (DANEvaluationOutputCEA output : danEvaluations) {
+//			probabilities.add(output.probability);
+//		}
+//		return probabilities;
+//	}
 //
-}
+//	/**
+//	 * @param danEvaluations
+//	 * @return List of TablePotentials with the utilities.
+//	 */
+//	private List<TablePotential> extractUtilities(List<DANEvaluationOutputCEA> danEvaluations) {
+//		List<TablePotential> utilities = new ArrayList<TablePotential>(danEvaluations.size());
+//		for (DANEvaluationOutputCEA output : danEvaluations) {
+//			utilities.add(output.utility);
+//		}
+//		return utilities;
+//	}
+//
+//	/**
+//	 * @param probabilities
+//	 * @param probability
+//	 * @return List of TablePotential with conditioned probabilities 
+//	 */
+//	private List<TablePotential> getConditionedProbability(
+//			List<TablePotential> probabilities,
+//			TablePotential probability) {
+//		List<TablePotential> conditionedProbabilites = new ArrayList<TablePotential>(probabilities.size());
+//		for (TablePotential aProbability : probabilities) {
+//			conditionedProbabilites.add(DiscretePotentialOperations.divide(aProbability, probability));
+//		}
+//		return conditionedProbabilites;
+//	}
+//
+//	/**
+//	 * @param conditionedProbability
+//	 * @param utilities
+//	 * @return Sum<sub>x</sub><i>P</i>(<i>x</i>|<b>v</b> o <b>o<sub>s</sub>,e</b>)·
+//	 *            <i>U</i>(<b>x</b> o <b>o<sub>s</sub>,e</b> o <i>x</i>). <code>TablePotential</code>
+//	 */
+//	private TablePotential getUtility(
+//			List<TablePotential> conditionedProbability, 
+//			List<TablePotential> utilities) {
+//		int numElements = conditionedProbability.size();
+//		List<TablePotential> xUtilities = new ArrayList<TablePotential>(numElements);
+//		for (int i = 0; i < numElements; i++) {
+//			xUtilities.add(DiscretePotentialOperations.multiply(
+//					Arrays.asList(conditionedProbability.get(i), utilities.get(i))));
+//		}
+//		return DiscretePotentialOperations.sum(xUtilities);
+//	}
+//
+//}
