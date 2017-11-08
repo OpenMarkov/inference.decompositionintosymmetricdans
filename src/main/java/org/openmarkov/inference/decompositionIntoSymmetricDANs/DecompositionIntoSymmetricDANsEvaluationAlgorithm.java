@@ -34,8 +34,8 @@ public class DecompositionIntoSymmetricDANsEvaluationAlgorithm extends
 		super(probNet);
 		// TODO Auto-generated constructor stub
 	}
-/*
-	public DecompositionIntoSymmetricDANsEvaluationAlgorithm(ProbNet dan,List<Variable> conditioningVariables, EvidenceCase evidenceCase)
+
+/*	public DecompositionIntoSymmetricDANsEvaluationAlgorithm(ProbNet dan,List<Variable> conditioningVariables, EvidenceCase evidenceCase)
 				throws NotEvaluableNetworkException {
 			super(dan);
 			DANConditionalSymmetricEvaluationAlgorithm evaluation;
@@ -88,8 +88,8 @@ public class DecompositionIntoSymmetricDANsEvaluationAlgorithm extends
 		        } else {
 		        	List<TablePotential> maximumAsList;
 		        	Variable rootDecision;
-		        	List<TablePotential> probabilityPotentials;
-		        	List<TablePotential> utilityPotentials;
+		        	List<TablePotential> probabilityPotentials = new ArrayList<>();
+		        	List<TablePotential> utilityPotentials = new ArrayList<>();;
 		        	List<DANEvaluationAlgorithm> x_evaluations;
 		        	//List<DANEvaluationOutput> x_results;
 		        	if(DANOperations.getNextDecisions(dan).size() == 1) { // If exactly one decision D can be made first
@@ -101,27 +101,30 @@ public class DecompositionIntoSymmetricDANsEvaluationAlgorithm extends
 			    		List<DANEvaluationOutput> x_results = new ArrayList<>();
 			    		for (State state : decisionVariable.getStates()) {
 			    			ProbNet dan_x = DANOperations.instantiate(dan, decisionVariable, state);
+			    			DecompositionIntoSymmetricDANsEvaluationAlgorithm eval ;
 			    			try {
-			    				DANConditionalSymmetricEvaluation evaluateDSD(dan_x, conditioningVariables,extendEvidenceCase(evidenceCase, decisionVariable, state)));
+			    				eval = new  DecompositionIntoSymmetricDANsEvaluationAlgorithm(dan_x, conditioningVariables,extendEvidenceCase(evidenceCase, decisionVariable, state)));
 			    			} catch (InvalidStateException | IncompatibleEvidenceException e) {
 			    				e.printStackTrace();
 			    			}
+			    			probabilityPotentials.add(eval.getProbability());
+			    			utilityPotentials.add(eval.getUtility());			    			
 			    		}
-			    		return x_results;
 			            rootDecision = decisionVariable;
 		        	} else {
 			            // Get the decisions that can be made first
 			            List<Node> candidateDecisions = DANOperations.getNextDecisions(dan);
-			            x_results = new ArrayList<>();
 			            // Prioritize each decision
 			            for (Node decision : candidateDecisions) {
 			                ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision.getVariable());
-			                x_results.add(evaluateDSD(prioritizedDAN, newConditioningVariables,evidenceCase));               
+			                DecompositionIntoSymmetricDANsEvaluationAlgorithm eval ;
+			                eval = new  DecompositionIntoSymmetricDANsEvaluationAlgorithm(prioritizedDAN, newConditioningVariables,evidenceCase));  
+			                probabilityPotentials.add(eval.getProbability());
+			    			utilityPotentials.add(eval.getUtility());
 			            }
 			            rootDecision = createDummyVariableOfOrder(candidateDecisions);
 		        	}
-		        	List<TablePotential> probability = x_results.get(0).getProbability();
-		        	danOutput.setProbability(probability);
+		        	setProbability(probabilityPotentials.get(0));
 		        	maximumAsList = joinResultsAndMaximize(rootDecision, x_results);
 					danOutput.setUtility(maximumAsList);
 		        }	        
@@ -174,16 +177,14 @@ public class DecompositionIntoSymmetricDANsEvaluationAlgorithm extends
 		return result;
 	}
 
-	private List<TablePotential> joinResultsAndMaximize(
+	private TablePotential joinResultsAndMaximize(
 			Variable decisionVariable, List<DANEvaluationOutput> x_results) {
 		DANEvaluationOutput x_results_joint;
 		x_results_joint = joinDANEvaluationOutputs(x_results, decisionVariable,
 				false);
 		List<TablePotential> maxResult = DiscretePotentialOperations
 				.maxOutVariable(decisionVariable, x_results_joint.getUtility());
-		List<TablePotential> maximumAsList = Arrays
-				.asList(getUtilityPotential(maxResult));
-		return maximumAsList;
+		return getUtilityPotential(maxResult);
 	}
 
 	private Variable createDummyVariableOfOrder(List<Node> nodes) {
@@ -388,5 +389,5 @@ public class DecompositionIntoSymmetricDANsEvaluationAlgorithm extends
 		return danEval;
 	}
 	
-
-*/}
+*/
+}
