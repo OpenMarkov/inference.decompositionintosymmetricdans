@@ -12,6 +12,7 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.State;
 import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.VariableType;
 import org.openmarkov.core.model.network.potential.ExactDistrPotential;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
@@ -386,5 +387,175 @@ public class DANOperations {
         }
         return asymetricObservableVariables;
     }
+
+	/**
+	 * @param list1
+	 *            list of variables
+	 * @param list2
+	 *            list of variables
+	 * @return Join two list of variables, without duplicates
+	 */
+	public static List<Variable> join(List<Variable> list1, List<Variable> list2) {
+		List<Variable> result;
+		result = new ArrayList<>();
+		if (!DecompositionIntoSymmetricDANsEvaluation.isEmpty(list1)) {
+			result.addAll(list1);
+		}
+		if (!DecompositionIntoSymmetricDANsEvaluation.isEmpty(list2)) {
+			for (Variable var : list2) {
+				if (!result.contains(var)) {
+					result.add(var);
+				}
+			}
+		}
+		return result;
+	}
+	
+	/**
+	 * @param variables
+	 * @param dan
+	 * @return A variable of 'variables' of 'dan' that has no ancestors belonging to 'variables'
+	 */
+	static Variable selectVariableWithoutAncestorsInVariables(
+			List<Variable> variables, ProbNet dan) {
+		boolean withoutAncestors = true;
+		boolean selected = false;
+		Variable variableSelected = null;
+		for (int i = 0; i < variables.size() && !selected; i++) {
+			Variable candidate = variables.get(i);
+			Set<Node> ancestors = ProbNetOperations.getNodeAncestors(dan.getNode(candidate));
+			Set<Variable> ancestorsVariables = new HashSet<>();
+			for (Node node : ancestors) {
+				ancestorsVariables.add(node.getVariable());
+			}
+			for (int j = 0; i < variables.size(); i++) {
+				Variable auxVar = variables.get(j);
+				if (auxVar != candidate) {
+					withoutAncestors = !ancestorsVariables.contains(auxVar);
+				}
+			}
+			if (withoutAncestors) {
+				selected = true;
+				variableSelected = candidate;
+			}
+		}
+		return variableSelected;
+	}
+	
+	static EvidenceCase extendEvidenceCase(EvidenceCase evidenceCase, Variable x, State state)
+			throws InvalidStateException, IncompatibleEvidenceException {
+		EvidenceCase newEvi;
+		newEvi = new EvidenceCase(evidenceCase);
+		newEvi.addFinding(new Finding(x, state));
+		return newEvi;
+	}
+	
+	/**
+	 * @param potentialsList List of potentials, with the i-th element corresponding to the i-th state of variable 'x'
+	 * @param x Variable
+	 * @return a list of potentials, build from 'potentialsList', conditioned on variable 'x', considering that the i-th 
+	 * element in 'potentialsList' corresponds to the i-th state of variable 'x' 
+	 * @throws NonProjectablePotentialException
+	 * @throws WrongCriterionException
+	 */
+	static List<TablePotential> conditionPotentials(List<TablePotential> potentialsList, Variable x) throws NonProjectablePotentialException,
+			WrongCriterionException {
+		List<TablePotential> potentials = new ArrayList<>();
+		potentials.addAll(potentialsList);
+		List<Variable> newVars = new ArrayList<>();
+		newVars.add(x);
+		for (TablePotential pot : potentials) {
+			newVars = DANOperations.join(newVars, pot.getVariables());
+		}
+		TreeADDPotential newPot = new TreeADDPotential(newVars, x, potentialsList.get(0).getPotentialRole());
+		newPot.setRootVariable(x);
+		List<TreeADDBranch> branches = new ArrayList<>();
+		State[] xStates = x.getStates();
+		for (int i = 0; i < xStates.length; i++) {
+			branches.add(new TreeADDBranch(Arrays.asList(xStates[i]), x, potentials.get(i), newVars));
+		}
+		newPot.setBranches(branches);
+		List<TablePotential> projectedPots = newPot.tableProject(null, null);
+
+		return projectedPots;
+	}
+	
+	public static TablePotential getUtilityPotential(List<TablePotential> potentials) {
+		TablePotential util = null;
+		boolean utilFound = false;
+		for (int i = 0; i < potentials.size() && !utilFound; i++) {
+			TablePotential aux = potentials.get(i);
+			if (aux.isAdditive()) {
+				utilFound = true;
+				util = aux;
+			}
+		}
+		return util;
+	}
+
+	// TODO Manolo> Tengo que revisar los métodos getUtilityPotential y
+	// firstUtilityPotential
+	// para ver si tras eliminar el valor UTILS_2 de PotentialRole ya no hace
+	// falta hacer la maniobra del if (result==null)
+	public static TablePotential firstUtilityPotential(List<TablePotential> potentials) {
+		TablePotential result = getUtilityPotential(potentials);
+		if (result == null) {
+			if (potentials.size()>0){
+				result = potentials.get(0);
+			}
+			else{
+				result = new TablePotential(PotentialRole.UNSPECIFIED);
+			}
+		}
+		return result;
+	}
+	
+	public static Variable createDummyVariableOfOrder(List<Node> nodes) {
+		Variable dummyVariable = new Variable("OD");
+		dummyVariable.setVariableType(VariableType.FINITE_STATES);
+		State statesDummyVariable[] = new State[nodes.size()];
+		for (int i = 0; i < nodes.size(); i++) {
+			statesDummyVariable[i] = new State(nodes.get(i).getName());
+		}
+		dummyVariable.setStates(statesDummyVariable);
+		return dummyVariable;
+
+	}
+	
+	public static List<Variable> getAlwaysObservedVariables(ProbNet dan, List<Variable> conditioningVariablesList,
+			EvidenceCase evidenceCase) {
+		List<Variable> alwaysObservedVariables = DANOperations.getAlwaysObservedVariables(dan);
+		if (conditioningVariablesList != null) {
+			alwaysObservedVariables.removeAll(conditioningVariablesList);
+		}
+		if (evidenceCase != null) {
+			alwaysObservedVariables.removeAll(evidenceCase.getVariables());
+		}
+		return alwaysObservedVariables;
+	}
+	
+   
+    public static List<Variable> getChanceVariablesNotInEvidence(ProbNet dan, EvidenceCase evidenceCase) {
+        List<Variable> variables = DANOperations.getChanceVariables(dan);
+        if (evidenceCase != null) {
+			variables.removeAll(evidenceCase.getVariables());
+		}
+		return variables;
+    }
+	
+    
+    public static List<Variable> getChanceVariables(ProbNet dan) {
+        List<Variable> variables = new ArrayList<>();
+        List<Node> nodes = dan.getNodes();
+        for (Node node : nodes) {
+            if (node.getNodeType() == NodeType.CHANCE) {
+                variables.add(node.getVariable());
+            }
+        }
+        return variables;
+    }
+	
+
+
     
 }
