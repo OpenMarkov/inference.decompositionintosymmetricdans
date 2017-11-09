@@ -18,7 +18,13 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 	public DecompositionIntoSymmetricDANsEvaluation(ProbNet probNet) throws NotEvaluableNetworkException {
 		this(probNet, null, null);
 	}
+	
+	public DecompositionIntoSymmetricDANsEvaluation(ProbNet probNet, EvidenceCase evidence) throws NotEvaluableNetworkException {
+		this(probNet,null,evidence);
+	}
 
+	//TODO: We have to decide how to give the conditioning variables to the method, as in this moment there is 
+	//an attribute with that name in a superclass, but here we are assuming it is given as a parameter in the method.
 	public DecompositionIntoSymmetricDANsEvaluation(ProbNet dan, List<Variable> conditioningVariablesList,
 			EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
 		super(dan);
@@ -127,6 +133,8 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 			}
 		}
 	}
+
+	
 
 	
 
