@@ -8,7 +8,6 @@ import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.model.network.*;
 import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -45,46 +44,38 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 			List<TablePotential> utilityPotentials = new ArrayList<>();
 			if (!asymmetricObservedVariables.isEmpty()) { // If O_A is not empty
 				Variable x = DANOperations.selectVariableWithoutAncestorsInVariables(asymmetricObservedVariables,dan);
-
 				for (State state : x.getStates()) {
 					ProbNet dan_x = DANOperations.instantiate(dan, x, state);
 					try {
 						try {
-							DecompositionIntoSymmetricDANsEvaluation auxEval = new DecompositionIntoSymmetricDANsEvaluation(
-									dan_x, newConditioningVariablesList, DANOperations.extendEvidenceCase(evidenceCase, x, state));
+							DecompositionIntoSymmetricDANsEvaluation auxEval = null;
+							try {
+								auxEval = new DecompositionIntoSymmetricDANsEvaluation(
+										dan_x, newConditioningVariablesList, DANOperations.extendEvidenceCase(evidenceCase, x, state));
+							} catch (InvalidStateException e) {
+								// TODO Auto-generated catch block
+								e.printStackTrace();
+							}
 							probabilityPotentials.add(auxEval.getProbability());
 							utilityPotentials.add(auxEval.getUtility());
-						} catch (UnexpectedInferenceException | InvalidStateException e) {
+						} catch (UnexpectedInferenceException e) {
 							e.printStackTrace();
 						}
 					} catch (IncompatibleEvidenceException e) {
 						e.printStackTrace();
 					}
 				}
-				List<TablePotential> conditionedProbabilityPotentials = null;
-				List<TablePotential> conditionedUtilityPotentials = null;
-				try {
-					conditionedProbabilityPotentials = DANOperations.conditionPotentials(probabilityPotentials, x);
-					conditionedUtilityPotentials = DANOperations.conditionPotentials(utilityPotentials, x);
-				} catch (NonProjectablePotentialException | WrongCriterionException e1) {
-					e1.printStackTrace();
-				}				
-				eliminateChanceVariable(x, conditionedProbabilityPotentials, conditionedUtilityPotentials);
-
+				conditionEliminateChanceAndSetProbabilityAndUtility(probabilityPotentials, utilityPotentials, x);
 			} else {
 				Variable rootDecision;
 				// List<DANEvaluationOutput> x_results;
-				if (DANOperations.getNextDecisions(dan).size() == 1) { // If exactly one decision D can be made first
-					Variable decisionVariable = DANOperations.getNextDecisions(dan).get(0).getVariable();
+				List<Node> nextDecisions = DANOperations.getNextDecisions(dan);
+				if (nextDecisions.size() == 1) { // If exactly one decision D can be made first
+					Variable decisionVariable = nextDecisions.get(0).getVariable();
 					for (State state : decisionVariable.getStates()) {
 						ProbNet dan_x = DANOperations.instantiate(dan, decisionVariable, state);
 						DecompositionIntoSymmetricDANsEvaluation eval = null;
-						try {
-							eval = new DecompositionIntoSymmetricDANsEvaluation(dan_x, newConditioningVariablesList,
-									DANOperations.extendEvidenceCase(evidenceCase, decisionVariable, state));
-						} catch (InvalidStateException | IncompatibleEvidenceException e) {
-							e.printStackTrace();
-						}
+						eval = new DecompositionIntoSymmetricDANsEvaluation(dan_x, newConditioningVariablesList,evidenceCase);	
 						try {
 							probabilityPotentials.add(eval.getProbability());
 							utilityPotentials.add(eval.getUtility());
@@ -95,10 +86,10 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 					rootDecision = decisionVariable;
 				} else {// Several decisions can be made first
 					// Get the decisions that can be made first
-					List<Node> candidateDecisions = DANOperations.getNextDecisions(dan);
+					List<Node> candidateDecisions = nextDecisions;
 					// Prioritize each decision
 					for (Node decision : candidateDecisions) {
-						ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision.getVariable());
+						ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision);
 						DecompositionIntoSymmetricDANsEvaluation eval;
 						eval = new DecompositionIntoSymmetricDANsEvaluation(prioritizedDAN,
 								newConditioningVariablesList, evidenceCase);
@@ -111,16 +102,7 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 					}
 					rootDecision = DANOperations.createDummyVariableOfOrder(candidateDecisions);
 				}
-				setProbability(probabilityPotentials.get(0));
-				List<TablePotential> conditionedUtilityPotentials = null;
-				try {
-					conditionedUtilityPotentials = DANOperations.conditionPotentials(utilityPotentials,rootDecision);
-				} catch (NonProjectablePotentialException | WrongCriterionException e) {
-					e.printStackTrace();
-				}
-				List<TablePotential> maxResult = DiscretePotentialOperations.maxOutVariable(rootDecision,
-						conditionedUtilityPotentials);
-				setUtility(DANOperations.getUtilityPotential(maxResult));
+				conditionMaximizeAndSetProbabilityAndUtility(probabilityPotentials, utilityPotentials, rootDecision);
 			}
 		}
 
@@ -134,9 +116,6 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 		}
 	}
 
-	
-
-	
 
 	public static boolean isEmpty(List<Variable> list) {
 		return ((list == null) || (list.size() == 0));

@@ -5,19 +5,23 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
+import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.tasks.Resolution;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.core.model.network.State;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.potential.Potential;
+import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.type.NetworkType;
 
-public class DANEvaluation extends Resolution {
+public abstract class DANEvaluation extends Resolution {
 	protected TablePotential probability;
 	protected TablePotential utility;
 
@@ -80,23 +84,88 @@ public class DANEvaluation extends Resolution {
 	
 	
 	
+	/**
+	 * @param x
+	 * @param probabilityPotentials
+	 * @param utilityPotentials
+	 * It eliminates the variable 'x' from the sets of 'probability' and 'utility' potentials (as in a variable-elimination scheme).
+	 * The result of the method are a probability and utility potential
+	 * that are stored in the attributes "probability" and "utility" respectively.
+	 */
 	protected void eliminateChanceVariable(Variable x, List<TablePotential> probabilityPotentials,
 			List<TablePotential> utilityPotentials) {
 		TablePotential probProduct = DiscretePotentialOperations.multiply(probabilityPotentials);
 		List<TablePotential> sumOutResult = DiscretePotentialOperations.sumOutVariable(x, Arrays.asList(probProduct));
 		TablePotential factorProduct;
+		TablePotential newProbability;
 		if (sumOutResult.size() > 0) {
-			TablePotential newProb = sumOutResult.get(0);
-			setProbability(newProb);
-			factorProduct = DiscretePotentialOperations.divide(probProduct, newProb);
+			newProbability = sumOutResult.get(0);			
+			factorProduct = DiscretePotentialOperations.divide(probProduct, newProbability);
 		} else {
+			newProbability = new TablePotential(PotentialRole.CONDITIONAL_PROBABILITY);
+			double []unityPotential = {1.0};
+			newProbability.setValues(unityPotential);
 			factorProduct = probProduct;
 		}
+		setProbability(newProbability);
 		List<TablePotential> auxCollPots = new ArrayList<>();
 		auxCollPots.add(factorProduct);
 		auxCollPots.addAll(utilityPotentials);
 		List<TablePotential> sumOutUtilResult = DiscretePotentialOperations.sumOutVariable(x, auxCollPots);
 		setUtility(DANOperations.firstUtilityPotential(sumOutUtilResult));
+	}
+	
+	protected void maximizeAndSetUtility(Variable rootDecision, List<TablePotential> conditionedUtilityPotentials) {
+		List<TablePotential> maxResult = DiscretePotentialOperations.maxOutVariable(rootDecision,
+				conditionedUtilityPotentials);
+		TablePotential newUtilityPotential = DANOperations.getUtilityPotential(maxResult);
+		if (newUtilityPotential==null){
+			newUtilityPotential = new TablePotential(PotentialRole.UNSPECIFIED);
+			double values[]={1.0};
+			newUtilityPotential.setValues(values);			
+		}
+		setUtility(newUtilityPotential);
+	}
+	
+	/**
+	 * @param probabilityPotentials
+	 * @param utilityPotentials
+	 * @param d
+	 * First, it conditions on 'd' the sets 'probabilityPotentials' and 'utilityPotentials'.
+	 * Second, it maximizes over 'd' the resulting potentials.
+	 * Third, it stores the resulting probability and utility potentials in the corresponding attributes of the object.
+	 */
+	protected void conditionMaximizeAndSetProbabilityAndUtility(List<TablePotential> probabilityPotentials,
+			List<TablePotential> utilityPotentials, Variable d) {
+		setProbability(probabilityPotentials.get(0));
+		List<TablePotential> conditionedUtilityPotentials = null;
+		try {
+			conditionedUtilityPotentials = DANOperations.conditionPotentials(utilityPotentials, d);
+		} catch (NonProjectablePotentialException | WrongCriterionException e) {
+			e.printStackTrace();
+		}
+		maximizeAndSetUtility(d, conditionedUtilityPotentials);
+	}
+	
+	/**
+	 * @param probabilityPotentials
+	 * @param utilityPotentials
+	 * @param x Variable
+	 * First, it conditions on 'x' the sets 'probabilityPotentials' and 'utilityPotentials'.
+	 * Second, it marginalizes 'x' out of the resulting potentials.
+	 * Third, it stores the resulting probability and utility potentials in the corresponding attributes of the object.
+	 */
+	protected void conditionEliminateChanceAndSetProbabilityAndUtility(List<TablePotential> probabilityPotentials,
+			List<TablePotential> utilityPotentials, Variable x) {
+		List<TablePotential> conditionedProbabilityPotentials = null;
+		List<TablePotential> conditionedUtilityPotentials = null;
+		try {
+			conditionedProbabilityPotentials = DANOperations.conditionPotentials(probabilityPotentials, x);
+			conditionedUtilityPotentials = DANOperations.conditionPotentials(utilityPotentials, x);
+		} catch (NonProjectablePotentialException | WrongCriterionException e1) {
+			e1.printStackTrace();
+		}
+		eliminateChanceVariable(x, conditionedProbabilityPotentials, conditionedUtilityPotentials);
 	}
 
 }

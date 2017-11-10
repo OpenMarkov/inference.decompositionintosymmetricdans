@@ -46,7 +46,7 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 		List<Variable> alwaysObservedVariables;
 		boolean thereAreDecisionsWithoutEvi = thereAreDecisionsWithoutEvidence(dan, evidenceCase);
 		
-		if (thereAreDecisionsWithoutEvi){
+		if (!dan.getNodes(NodeType.DECISION).isEmpty()){
 			alwaysObservedVariables = DANOperations.getAlwaysObservedVariables(dan, null, evidenceCase);
 		}
 		else{
@@ -81,30 +81,16 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 						e.printStackTrace();
 					}
 				}
-				List<TablePotential> conditionedProbabilityPotentials = null;
-				List<TablePotential> conditionedUtilityPotentials = null;
-				try {
-					conditionedProbabilityPotentials = DANOperations.conditionPotentials(probabilityPotentials, x);
-					conditionedUtilityPotentials = DANOperations.conditionPotentials(utilityPotentials, x);
-				} catch (NonProjectablePotentialException | WrongCriterionException e1) {
-					e1.printStackTrace();
-				}
-				eliminateChanceVariable(x, conditionedProbabilityPotentials, conditionedUtilityPotentials);
+				conditionEliminateChanceAndSetProbabilityAndUtility(probabilityPotentials, utilityPotentials, x);
 
 			} else {
 				Variable rootDecision;
-				// List<DANEvaluationOutput> x_results;
-				if (DANOperations.getNextDecisions(dan).size() == 1) { // If exactly one decision D can be made first
-					Variable decisionVariable = DANOperations.getNextDecisions(dan).get(0).getVariable();
+				List<Node> nextDecisions = DANOperations.getNextDecisions(dan);
+				if (nextDecisions.size() == 1) { // If exactly one decision D can be made first
+					Variable decisionVariable = nextDecisions.get(0).getVariable();
 					for (State state : decisionVariable.getStates()) {
 						ProbNet dan_x = DANOperations.instantiate(dan, decisionVariable, state);
-						DANDecisionTreeEvaluation eval = null;
-						try {
-							eval = new DANDecisionTreeEvaluation(dan_x, DANOperations.extendEvidenceCase(evidenceCase,
-									decisionVariable, state), maximumTreeDepth, nextTreeDepth);
-						} catch (InvalidStateException | IncompatibleEvidenceException e) {
-							e.printStackTrace();
-						}
+						DANDecisionTreeEvaluation eval = new DANDecisionTreeEvaluation(dan_x, evidenceCase, maximumTreeDepth, nextTreeDepth);						
 						try {
 							probabilityPotentials.add(eval.getProbability());
 							utilityPotentials.add(eval.getUtility());
@@ -118,9 +104,8 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 					List<Node> candidateDecisions = DANOperations.getNextDecisions(dan);
 					// Prioritize each decision
 					for (Node decision : candidateDecisions) {
-						ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision.getVariable());
-						DANDecisionTreeEvaluation eval;
-						eval = new DANDecisionTreeEvaluation(prioritizedDAN, evidenceCase, maximumTreeDepth,
+						ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision);
+						DANDecisionTreeEvaluation eval = new DANDecisionTreeEvaluation(prioritizedDAN, evidenceCase, maximumTreeDepth,
 								nextTreeDepth);
 						try {
 							probabilityPotentials.add(eval.getProbability());
@@ -131,19 +116,15 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 					}
 					rootDecision = DANOperations.createDummyVariableOfOrder(candidateDecisions);
 				}
-				setProbability(probabilityPotentials.get(0));
-				List<TablePotential> conditionedUtilityPotentials = null;
-				try {
-					conditionedUtilityPotentials = DANOperations.conditionPotentials(utilityPotentials, rootDecision);
-				} catch (NonProjectablePotentialException | WrongCriterionException e) {
-					e.printStackTrace();
-				}
-				List<TablePotential> maxResult = DiscretePotentialOperations.maxOutVariable(rootDecision,
-						conditionedUtilityPotentials);
-				setUtility(DANOperations.getUtilityPotential(maxResult));
+				conditionMaximizeAndSetProbabilityAndUtility(probabilityPotentials, utilityPotentials, rootDecision);
 			}
 		}
 	}
+
+	
+
+	
+	
 
 	protected boolean thereAreDecisionsWithoutEvidence(ProbNet dan, EvidenceCase evidenceCase) {
 

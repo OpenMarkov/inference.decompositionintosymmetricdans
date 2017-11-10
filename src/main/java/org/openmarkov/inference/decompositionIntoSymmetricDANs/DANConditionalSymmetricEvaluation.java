@@ -31,5 +31,5 @@ public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 		} catch (UnexpectedInferenceException e) {
 			e.printStackTrace();
 		} 	
-    }
+    }	
 }

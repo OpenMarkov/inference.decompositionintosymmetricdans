@@ -139,6 +139,9 @@ public class DANOperations {
                 }
             }
         }
+        if (originalNode.getNodeType() == NodeType.DECISION){
+        	instantiatedNet.removeNode(instantiatedNet.getNode(originalNode.getVariable()));		
+        }
 
         //instantiatedNet.removeNode(instantiatedNet.getNode(originalNode.getVariable()));
         return instantiatedNet;
@@ -223,6 +226,11 @@ public class DANOperations {
             e.printStackTrace();
         }
         return prioritizedNetwork;
+    }
+    
+    
+    public static ProbNet prioritize(ProbNet probNet, Node node){
+    	return prioritize(probNet,node.getVariable());    	
     }
 
     /**
@@ -322,31 +330,37 @@ public class DANOperations {
      * @throws NonProjectablePotentialException
      * @throws WrongCriterionException
      */
-    private static void projectPotentials(ProbNet probNet, Variable variable, State state)
-            throws InvalidStateException, IncompatibleEvidenceException,
-            NonProjectablePotentialException, WrongCriterionException {
+	private static void projectPotentials(ProbNet probNet, Variable variable, State state)
+			throws InvalidStateException, IncompatibleEvidenceException, NonProjectablePotentialException,
+			WrongCriterionException {
 
-        EvidenceCase decisionEvidence = new EvidenceCase();
-        decisionEvidence.addFinding(new Finding(variable, state));
-        for(Potential potential : probNet.getPotentials(variable))
-        {
-            // Project all potentials except the potential of the node
-            List<Potential> nodePotentials = probNet.getNode(variable).getPotentials();
-            if (nodePotentials!=null && nodePotentials.size()>0){
-	            Potential nodePotential = nodePotentials.get(0);
-				if (!nodePotential.equals(potential)) {
-	                Node node = probNet.getNode(potential.getConditionedVariable());
-					if (potential instanceof TablePotential || potential instanceof ExactDistrPotential) {
-	                    // Maintain the type of potential.
-	                    node.setPotential(potential.project(decisionEvidence));
-	                } else {
-	                    List<TablePotential> projectedPotentials = potential.tableProject(decisionEvidence, null);
-	                    node.setPotential(projectedPotentials.get(0));
-	                }
-	            }
-            }
-        }
-    }
+		EvidenceCase decisionEvidence = new EvidenceCase();
+		decisionEvidence.addFinding(new Finding(variable, state));
+		List<Potential> nodePotentials = probNet.getNode(variable).getPotentials();
+		Potential nodePotential;
+
+		if (nodePotentials != null && nodePotentials.size() > 0) {
+			nodePotential = nodePotentials.get(0);
+		} else {
+			nodePotential = null;
+		}
+
+		for (Potential potential : probNet.getPotentials(variable)) {
+			// Project all potentials except the potential of the node
+
+			if (nodePotential==null || (!nodePotential.equals(potential))) {
+				Node node = probNet.getNode(potential.getConditionedVariable());
+				if (potential instanceof TablePotential || potential instanceof ExactDistrPotential) {
+					// Maintain the type of potential.
+					node.setPotential(potential.project(decisionEvidence));
+				} else {
+					List<TablePotential> projectedPotentials = potential.tableProject(decisionEvidence, null);
+					node.setPotential(projectedPotentials.get(0));
+				}
+			}
+
+		}
+	}
 
     /**
      * Returns true if the probNet is symmetric.
@@ -493,10 +507,7 @@ public class DANOperations {
 		return util;
 	}
 
-	// TODO Manolo> Tengo que revisar los métodos getUtilityPotential y
-	// firstUtilityPotential
-	// para ver si tras eliminar el valor UTILS_2 de PotentialRole ya no hace
-	// falta hacer la maniobra del if (result==null)
+	
 	public static TablePotential firstUtilityPotential(List<TablePotential> potentials) {
 		TablePotential result = getUtilityPotential(potentials);
 		if (result == null) {
