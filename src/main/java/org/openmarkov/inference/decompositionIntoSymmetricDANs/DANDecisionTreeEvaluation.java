@@ -58,7 +58,13 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 			setProbabilityAndUtilityFromEvaluation(evaluation);
 			// Create the structure of leaves in the DT with utility nodes
 			Node svNode = DecisionTreeBuilder.getSuperValueNode(dan);
-			decisionTree = DecisionTreeBuilder.addUtilityNodes(svNode);
+			decisionTree = new DecisionTreeNode (svNode);			
+			try {
+				decisionTree.setUtility(evaluation.getUtility().values[0]);
+				decisionTree.setScenarioProbability(evaluation.getProbability().values[0]);
+			} catch (UnexpectedInferenceException | IncompatibleEvidenceException e) {
+				e.printStackTrace();
+			}
 
 		} else {
 			// These three variables store the results of the recursive
