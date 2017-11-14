@@ -2,8 +2,9 @@ package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import org.openmarkov.core.dt.DANDecisionTreeBranch;
 import org.openmarkov.core.dt.DANDecisionTreeNode;
-import org.openmarkov.core.dt.DecisionTreeBranch;
 import org.openmarkov.core.dt.DecisionTreeBuilder;
 import org.openmarkov.core.dt.DecisionTreeNode;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
@@ -58,13 +59,7 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 			setProbabilityAndUtilityFromEvaluation(evaluation);
 			// Create the structure of leaves in the DT with utility nodes
 			Node svNode = DecisionTreeBuilder.getSuperValueNode(dan);
-			decisionTree = new DecisionTreeNode (svNode);			
-			try {
-				decisionTree.setUtility(evaluation.getUtility().values[0]);
-				decisionTree.setScenarioProbability(evaluation.getProbability().values[0]);
-			} catch (UnexpectedInferenceException | IncompatibleEvidenceException e) {
-				e.printStackTrace();
-			}
+			decisionTree = new DecisionTreeNode (svNode);
 
 		} else {
 			// These three variables store the results of the recursive
@@ -138,11 +133,26 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 				conditionMaximizeAndSetProbabilityAndUtility(probabilityPotentials, utilityPotentials, rootDecision);
 			}
 		}
+		decisionTree.setUtility(getOnlyValuePotential(utility));
+		decisionTree.setScenarioProbability(getOnlyValuePotential(probability));
 	}
 
+
+
 	private void addBranchAndChildToDecisionTree(ProbNet dan, Variable x, State state, DANDecisionTreeEvaluation auxEval) {
-		DecisionTreeBranch treeBranch = new DecisionTreeBranch(dan, x, state);
+		DANDecisionTreeBranch treeBranch = new DANDecisionTreeBranch(dan, x, state);
 		decisionTree.addChild(treeBranch);
 		treeBranch.setChild(auxEval.getDecisionTree());
+		try {
+			treeBranch.setScenarioProbability(getOnlyValuePotential(auxEval.getProbability()));
+			treeBranch.setUtility(getOnlyValuePotential(auxEval.getUtility()));
+		} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
+			e.printStackTrace();
+		}
+	}
+	
+	
+	private double getOnlyValuePotential(TablePotential potential){
+		return potential.values[0];
 	}
 }
