@@ -565,6 +565,14 @@ public class DANOperations {
         }
         return variables;
     }
+
+	static TablePotential createUnityProbabilityPotential() {
+		TablePotential newUtilityPotential;
+		newUtilityPotential = new TablePotential(PotentialRole.UNSPECIFIED);
+		double values[] = { 1.0 };
+		newUtilityPotential.setValues(values);
+		return newUtilityPotential;
+	}
 	
 
 

@@ -117,9 +117,7 @@ public abstract class DANEvaluation extends Resolution {
 				conditionedUtilityPotentials);
 		TablePotential newUtilityPotential = DANOperations.getUtilityPotential(maxResult);
 		if (newUtilityPotential == null) {
-			newUtilityPotential = new TablePotential(PotentialRole.UNSPECIFIED);
-			double values[] = { 1.0 };
-			newUtilityPotential.setValues(values);
+			newUtilityPotential = DANOperations.createUnityProbabilityPotential();
 		}
 		setUtility(newUtilityPotential);
 	}
