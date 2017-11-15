@@ -515,7 +515,7 @@ public class DANOperations {
 				result = potentials.get(0);
 			}
 			else{
-				result = new TablePotential(PotentialRole.UNSPECIFIED);
+				result = createZeroUtilityPotential();
 			}
 		}
 		return result;
@@ -566,10 +566,20 @@ public class DANOperations {
         return variables;
     }
 
+	
+	static TablePotential createZeroUtilityPotential() {
+		return createOneValuePotential(PotentialRole.UNSPECIFIED,0.0);
+	}
+	
 	static TablePotential createUnityProbabilityPotential() {
+		return createOneValuePotential(PotentialRole.CONDITIONAL_PROBABILITY,1.0);
+	}
+	
+	static TablePotential createOneValuePotential(PotentialRole role,double value) {
 		TablePotential newUtilityPotential;
-		newUtilityPotential = new TablePotential(PotentialRole.UNSPECIFIED);
-		double values[] = { 1.0 };
+		newUtilityPotential = new TablePotential(role);
+		double values[] = new double[1];
+		values[0] = value;
 		newUtilityPotential.setValues(values);
 		return newUtilityPotential;
 	}

@@ -99,9 +99,7 @@ public abstract class DANEvaluation extends Resolution {
 			newProbability = sumOutResult.get(0);
 			factorProduct = DiscretePotentialOperations.divide(probProduct, newProbability);
 		} else {
-			newProbability = new TablePotential(PotentialRole.CONDITIONAL_PROBABILITY);
-			double[] unityPotential = { 1.0 };
-			newProbability.setValues(unityPotential);
+			newProbability = DANOperations.createUnityProbabilityPotential();
 			factorProduct = probProduct;
 		}
 		setProbability(newProbability);
