@@ -123,6 +123,9 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 		if (probability == null){
 			probability = DANOperations.createUnityProbabilityPotential();
 		}
+		if (utility == null){
+			utility = DANOperations.createZeroUtilityPotential();
+		}
 	}
 
 	public static boolean isEmpty(List<Variable> list) {
