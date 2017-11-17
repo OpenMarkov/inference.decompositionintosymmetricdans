@@ -28,6 +28,9 @@ public abstract class DANEvaluation extends Resolution {
 	}
 
 	public void setUtility(TablePotential utility) {
+		if (utility.getCriterion()==null){
+			utility.setCriterion(this.probNet.getDecisionCriteria().get(0));
+		}
 		this.utility = utility;
 	}
 

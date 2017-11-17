@@ -17,6 +17,7 @@ import org.openmarkov.core.model.network.potential.ExactDistrPotential;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
+import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDBranch;
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDPotential;
 
@@ -494,17 +495,32 @@ public class DANOperations {
 		return projectedPots;
 	}
 	
-	public static TablePotential getUtilityPotential(List<TablePotential> potentials) {
+	public static TablePotential oldGetUtilityPotential(List<TablePotential> potentials) {
 		TablePotential util = null;
 		boolean utilFound = false;
 		for (int i = 0; i < potentials.size() && !utilFound; i++) {
 			TablePotential aux = potentials.get(i);
 			if (aux.isAdditive()) {
+			//if (aux.getPotentialRole()==PotentialRole.UNSPECIFIED) {
 				utilFound = true;
 				util = aux;
 			}
 		}
 		return util;
+	}
+	
+	
+	public static TablePotential getUtilityPotential(List<TablePotential> potentials) {
+		List<TablePotential> utilPotentials = new ArrayList<>();
+		
+		for (int i = 0; i < potentials.size() ; i++) {
+			TablePotential aux = potentials.get(i);
+			if (aux.isAdditive()) {
+//			if (aux.getPotentialRole()==PotentialRole.UNSPECIFIED) {
+				utilPotentials.add(aux);
+			}
+		}
+		return DiscretePotentialOperations.sum(utilPotentials);
 	}
 
 	
