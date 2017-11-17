@@ -508,14 +508,14 @@ public class DANOperations {
 	}
 
 	
-	public static TablePotential firstUtilityPotential(List<TablePotential> potentials) {
+	public static TablePotential firstUtilityPotential(ProbNet dan,List<TablePotential> potentials) {
 		TablePotential result = getUtilityPotential(potentials);
 		if (result == null) {
 			if (potentials.size()>0){
 				result = potentials.get(0);
 			}
 			else{
-				result = createZeroUtilityPotential();
+				result = createZeroUtilityPotential(dan);
 			}
 		}
 		return result;
@@ -567,8 +567,10 @@ public class DANOperations {
     }
 
 	
-	static TablePotential createZeroUtilityPotential() {
-		return createOneValuePotential(PotentialRole.UNSPECIFIED,0.0);
+	static TablePotential createZeroUtilityPotential(ProbNet dan) {
+		TablePotential newPotential = createOneValuePotential(PotentialRole.UNSPECIFIED,0.0);
+		newPotential.setCriterion(dan.getDecisionCriteria().get(0));		
+		return newPotential;
 	}
 	
 	static TablePotential createUnityProbabilityPotential() {

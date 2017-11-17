@@ -69,7 +69,7 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 						e.printStackTrace();
 					}
 				}
-				conditionEliminateChanceAndSetProbabilityAndUtility(probabilityPotentials, utilityPotentials, x);
+				conditionEliminateChanceAndSetProbabilityAndUtility(dan,probabilityPotentials, utilityPotentials, x);
 			} else {
 				Variable rootDecision;
 				// List<DANEvaluationOutput> x_results;
@@ -108,13 +108,13 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 					}
 					rootDecision = DANOperations.createDummyVariableOfOrder(candidateDecisions);
 				}
-				conditionMaximizeAndSetProbabilityAndUtility(probabilityPotentials, utilityPotentials, rootDecision);
+				conditionMaximizeAndSetProbabilityAndUtility(dan,probabilityPotentials, utilityPotentials, rootDecision);
 			}
 		}
 
 		for (Variable auxSymVariable : symmetricObservedVariables) {
 			try {
-				eliminateChanceVariable(auxSymVariable, Arrays.asList(this.getProbability()),
+				eliminateChanceVariable(dan,auxSymVariable, Arrays.asList(this.getProbability()),
 						Arrays.asList(this.getUtility()));
 			} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
 				e.printStackTrace();
@@ -124,7 +124,7 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 			probability = DANOperations.createUnityProbabilityPotential();
 		}
 		if (utility == null){
-			utility = DANOperations.createZeroUtilityPotential();
+			utility = DANOperations.createZeroUtilityPotential(dan);
 		}
 	}
 

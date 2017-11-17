@@ -42,7 +42,7 @@ public abstract class DANEvaluation extends Resolution {
 	}
 
 	public DANEvaluation(ProbNet probNet) throws NotEvaluableNetworkException {
-		super(probNet);
+		super(probNet);		
 	}
 
 	@Override
@@ -89,7 +89,7 @@ public abstract class DANEvaluation extends Resolution {
 	 *            utility potential that are stored in the attributes
 	 *            "probability" and "utility" respectively.
 	 */
-	protected void eliminateChanceVariable(Variable x, List<TablePotential> probabilityPotentials,
+	protected void eliminateChanceVariable(ProbNet dan,Variable x, List<TablePotential> probabilityPotentials,
 			List<TablePotential> utilityPotentials) {
 		TablePotential probProduct = DiscretePotentialOperations.multiply(probabilityPotentials);
 		List<TablePotential> sumOutResult = DiscretePotentialOperations.sumOutVariable(x, Arrays.asList(probProduct));
@@ -107,20 +107,23 @@ public abstract class DANEvaluation extends Resolution {
 		auxCollPots.add(factorProduct);
 		auxCollPots.addAll(utilityPotentials);
 		List<TablePotential> sumOutUtilResult = DiscretePotentialOperations.sumOutVariable(x, auxCollPots);
-		setUtility(DANOperations.firstUtilityPotential(sumOutUtilResult));
+		TablePotential newUtility = DANOperations.firstUtilityPotential(dan,sumOutUtilResult);
+		newUtility.setPotentialRole(PotentialRole.UNSPECIFIED);
+		setUtility(newUtility);
 	}
 
-	protected void maximizeAndSetUtility(Variable rootDecision, List<TablePotential> conditionedUtilityPotentials) {
+	protected void maximizeAndSetUtility(ProbNet dan, Variable rootDecision, List<TablePotential> conditionedUtilityPotentials) {
 		List<TablePotential> maxResult = DiscretePotentialOperations.maxOutVariable(rootDecision,
 				conditionedUtilityPotentials);
 		TablePotential newUtilityPotential = DANOperations.getUtilityPotential(maxResult);
 		if (newUtilityPotential == null) {
-			newUtilityPotential = DANOperations.createZeroUtilityPotential();
+			newUtilityPotential = DANOperations.createZeroUtilityPotential(dan);
 		}
 		setUtility(newUtilityPotential);
 	}
 
 	/**
+	 * @param dan 
 	 * @param probabilityPotentials
 	 * @param utilityPotentials
 	 * @param d
@@ -130,7 +133,7 @@ public abstract class DANEvaluation extends Resolution {
 	 *            probability and utility potentials in the corresponding
 	 *            attributes of the object.
 	 */
-	protected void conditionMaximizeAndSetProbabilityAndUtility(List<TablePotential> probabilityPotentials,
+	protected void conditionMaximizeAndSetProbabilityAndUtility(ProbNet dan, List<TablePotential> probabilityPotentials,
 			List<TablePotential> utilityPotentials, Variable d) {
 		setProbability(probabilityPotentials.get(0));
 		List<TablePotential> conditionedUtilityPotentials = null;
@@ -139,7 +142,7 @@ public abstract class DANEvaluation extends Resolution {
 		} catch (NonProjectablePotentialException | WrongCriterionException e) {
 			e.printStackTrace();
 		}
-		maximizeAndSetUtility(d, conditionedUtilityPotentials);
+		maximizeAndSetUtility(dan,d, conditionedUtilityPotentials);
 	}
 
 	/**
@@ -152,7 +155,7 @@ public abstract class DANEvaluation extends Resolution {
 	 *            stores the resulting probability and utility potentials in the
 	 *            corresponding attributes of the object.
 	 */
-	protected void conditionEliminateChanceAndSetProbabilityAndUtility(List<TablePotential> probabilityPotentials,
+	protected void conditionEliminateChanceAndSetProbabilityAndUtility(ProbNet dan,List<TablePotential> probabilityPotentials,
 			List<TablePotential> utilityPotentials, Variable x) {
 		List<TablePotential> conditionedProbabilityPotentials = null;
 		List<TablePotential> conditionedUtilityPotentials = null;
@@ -162,7 +165,7 @@ public abstract class DANEvaluation extends Resolution {
 		} catch (NonProjectablePotentialException | WrongCriterionException e1) {
 			e1.printStackTrace();
 		}
-		eliminateChanceVariable(x, conditionedProbabilityPotentials, conditionedUtilityPotentials);
+		eliminateChanceVariable(dan, x, conditionedProbabilityPotentials, conditionedUtilityPotentials);
 	}
 
 }

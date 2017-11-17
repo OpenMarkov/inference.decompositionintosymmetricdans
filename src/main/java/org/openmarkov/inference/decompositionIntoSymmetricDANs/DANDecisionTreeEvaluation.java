@@ -87,7 +87,7 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 						e.printStackTrace();
 					}
 				}
-				conditionEliminateChanceAndSetProbabilityAndUtility(probabilityPotentials, utilityPotentials, x);
+				conditionEliminateChanceAndSetProbabilityAndUtility(dan,probabilityPotentials, utilityPotentials, x);
 
 			} else {
 				Variable rootDecision;
@@ -130,7 +130,7 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 						}
 					}
 				}
-				conditionMaximizeAndSetProbabilityAndUtility(probabilityPotentials, utilityPotentials, rootDecision);
+				conditionMaximizeAndSetProbabilityAndUtility(dan,probabilityPotentials, utilityPotentials, rootDecision);
 			}
 		}
 		decisionTree.setUtility(getOnlyValuePotential(utility));
