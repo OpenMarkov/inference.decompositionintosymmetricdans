@@ -24,13 +24,16 @@ public abstract class DANEvaluation extends Resolution {
 	protected TablePotential utility;
 
 	public void setProbability(TablePotential probability) {
+		if (probability == null){
+			probability = DANOperations.createUnityProbabilityPotential();
+		}
 		this.probability = probability;
 	}
 
 	public void setUtility(TablePotential utility) {
-		if (utility.getCriterion()==null){
+		/*if (utility.getCriterion()==null){
 			utility.setCriterion(this.probNet.getDecisionCriteria().get(0));
-		}
+		}*/
 		this.utility = utility;
 	}
 
@@ -100,7 +103,12 @@ public abstract class DANEvaluation extends Resolution {
 		TablePotential newProbability;
 		if (sumOutResult.size() > 0) {
 			newProbability = sumOutResult.get(0);
-			factorProduct = DiscretePotentialOperations.divide(probProduct, newProbability);
+			if (!hasZero(newProbability)){
+				factorProduct = DiscretePotentialOperations.divide(probProduct, newProbability);
+			}
+			else{
+				factorProduct = DANOperations.createOneValuePotential(PotentialRole.CONDITIONAL_PROBABILITY, 0.0);
+			}
 		} else {
 			newProbability = DANOperations.createUnityProbabilityPotential();
 			factorProduct = probProduct;
@@ -113,6 +121,15 @@ public abstract class DANEvaluation extends Resolution {
 		TablePotential newUtility = DANOperations.firstUtilityPotential(dan,sumOutUtilResult);
 		newUtility.setPotentialRole(PotentialRole.UNSPECIFIED);
 		setUtility(newUtility);
+	}
+	
+	private static boolean hasZero(TablePotential potential){
+		double[] values = potential.values;
+		boolean isZero = false;
+		for (int i=0; i< values.length  && !isZero;i++){
+			isZero = values[i]==0;			
+		}
+		return isZero;
 	}
 
 	protected void maximizeAndSetUtility(ProbNet dan, Variable rootDecision, List<TablePotential> conditionedUtilityPotentials) {

@@ -8,6 +8,7 @@ import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.inference.tasks.VariableElimination.VEResolution;
 
 public class DANConditionalSymmetricEvaluation extends DANEvaluation {
@@ -27,7 +28,8 @@ public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 			e.printStackTrace();
 		}
 		try {
-			setUtility(ver.getUtility());
+			TablePotential evalUtility = ver.getUtility();
+			setUtility(evalUtility);
 		} catch (UnexpectedInferenceException e) {
 			e.printStackTrace();
 		} 	

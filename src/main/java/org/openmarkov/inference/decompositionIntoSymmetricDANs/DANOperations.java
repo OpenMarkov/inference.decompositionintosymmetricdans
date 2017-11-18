@@ -482,7 +482,9 @@ public class DANOperations {
 		for (TablePotential pot : potentials) {
 			newVars = DANOperations.join(newVars, pot.getVariables());
 		}
-		TreeADDPotential newPot = new TreeADDPotential(newVars, x, potentialsList.get(0).getPotentialRole());
+		TablePotential firstPotential = potentialsList.get(0);
+		TreeADDPotential newPot = new TreeADDPotential(newVars, x, firstPotential.getPotentialRole());
+		newPot.setCriterion(firstPotential.getCriterion());
 		newPot.setRootVariable(x);
 		List<TreeADDBranch> branches = new ArrayList<>();
 		State[] xStates = x.getStates();
