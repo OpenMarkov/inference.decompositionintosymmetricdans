@@ -128,6 +128,8 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 		}
 	}
 
+	
+
 	public static boolean isEmpty(List<Variable> list) {
 		return ((list == null) || (list.size() == 0));
 	}

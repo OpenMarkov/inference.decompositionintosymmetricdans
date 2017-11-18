@@ -492,41 +492,31 @@ public class DANOperations {
 			branches.add(new TreeADDBranch(Arrays.asList(xStates[i]), x, potentials.get(i), newVars));
 		}
 		newPot.setBranches(branches);
-		List<TablePotential> projectedPots = newPot.tableProject(null, null);
+		List<TablePotential> projectedPots = newPot.tableProject(null, null);		
 
 		return projectedPots;
 	}
 	
-	public static TablePotential oldGetUtilityPotential(List<TablePotential> potentials) {
-		TablePotential util = null;
-		boolean utilFound = false;
-		for (int i = 0; i < potentials.size() && !utilFound; i++) {
-			TablePotential aux = potentials.get(i);
-			if (aux.isAdditive()) {
-			//if (aux.getPotentialRole()==PotentialRole.UNSPECIFIED) {
-				utilFound = true;
-				util = aux;
-			}
-		}
-		return util;
-	}
 	
 	
-	public static TablePotential getUtilityPotential(List<TablePotential> potentials) {
+	public static TablePotential sumUtilityPotentials(ProbNet dan,List<TablePotential> potentials) {
 		List<TablePotential> utilPotentials = new ArrayList<>();
 		
 		for (int i = 0; i < potentials.size() ; i++) {
 			TablePotential aux = potentials.get(i);
 			if (aux.isAdditive()) {
-//			if (aux.getPotentialRole()==PotentialRole.UNSPECIFIED) {
 				utilPotentials.add(aux);
 			}
 		}
-		return DiscretePotentialOperations.sum(utilPotentials);
+		TablePotential result = DiscretePotentialOperations.sum(utilPotentials);
+		if (result == null) {
+			result = createZeroUtilityPotential(dan);
+		}
+		return result;
 	}
 
 	
-	public static TablePotential firstUtilityPotential(ProbNet dan,List<TablePotential> potentials) {
+/*	public static TablePotential firstUtilityPotential(ProbNet dan,List<TablePotential> potentials) {
 		TablePotential result = getUtilityPotential(potentials);
 		if (result == null) {
 			if (potentials.size()>0){
@@ -537,7 +527,7 @@ public class DANOperations {
 			}
 		}
 		return result;
-	}
+	}*/
 	
 	public static Variable createDummyVariableOfOrder(List<Node> nodes) {
 		Variable dummyVariable = new Variable("OD");

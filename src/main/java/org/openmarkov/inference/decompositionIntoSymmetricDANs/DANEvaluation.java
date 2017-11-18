@@ -31,9 +31,11 @@ public abstract class DANEvaluation extends Resolution {
 	}
 
 	public void setUtility(TablePotential utility) {
-		/*if (utility.getCriterion()==null){
+		if (utility.getCriterion()==null){
 			utility.setCriterion(this.probNet.getDecisionCriteria().get(0));
-		}*/
+			/*System.out.println("Invokation of setUtility is only correct if the input paramenter is a utility parameter, i.e., its " +
+					"criterion is different from null.");*/
+		}
 		this.utility = utility;
 	}
 
@@ -101,6 +103,7 @@ public abstract class DANEvaluation extends Resolution {
 		List<TablePotential> sumOutResult = DiscretePotentialOperations.sumOutVariable(x, Arrays.asList(probProduct));
 		TablePotential factorProduct;
 		TablePotential newProbability;
+		boolean isZeroProbability = false;
 		if (sumOutResult.size() > 0) {
 			newProbability = sumOutResult.get(0);
 			if (!hasZero(newProbability)){
@@ -108,18 +111,25 @@ public abstract class DANEvaluation extends Resolution {
 			}
 			else{
 				factorProduct = DANOperations.createOneValuePotential(PotentialRole.CONDITIONAL_PROBABILITY, 0.0);
+				isZeroProbability = true;
 			}
 		} else {
 			newProbability = DANOperations.createUnityProbabilityPotential();
 			factorProduct = probProduct;
 		}
 		setProbability(newProbability);
-		List<TablePotential> auxCollPots = new ArrayList<>();
-		auxCollPots.add(factorProduct);
-		auxCollPots.addAll(utilityPotentials);
-		List<TablePotential> sumOutUtilResult = DiscretePotentialOperations.sumOutVariable(x, auxCollPots);
-		TablePotential newUtility = DANOperations.firstUtilityPotential(dan,sumOutUtilResult);
-		newUtility.setPotentialRole(PotentialRole.UNSPECIFIED);
+		TablePotential newUtility;
+		if (!isZeroProbability){
+			List<TablePotential> auxCollPots = new ArrayList<>();
+			auxCollPots.add(factorProduct);
+			auxCollPots.addAll(utilityPotentials);
+			List<TablePotential> sumOutUtilResult = DiscretePotentialOperations.sumOutVariable(x, auxCollPots);
+			newUtility = DANOperations.sumUtilityPotentials(dan,sumOutUtilResult);
+			newUtility.setPotentialRole(PotentialRole.UNSPECIFIED);
+		}
+		else{
+			newUtility = DANOperations.createZeroUtilityPotential(dan);
+		}
 		setUtility(newUtility);
 	}
 	
@@ -135,7 +145,7 @@ public abstract class DANEvaluation extends Resolution {
 	protected void maximizeAndSetUtility(ProbNet dan, Variable rootDecision, List<TablePotential> conditionedUtilityPotentials) {
 		List<TablePotential> maxResult = DiscretePotentialOperations.maxOutVariable(rootDecision,
 				conditionedUtilityPotentials);
-		TablePotential newUtilityPotential = DANOperations.getUtilityPotential(maxResult);
+		TablePotential newUtilityPotential = DANOperations.sumUtilityPotentials(dan,maxResult);
 		if (newUtilityPotential == null) {
 			newUtilityPotential = DANOperations.createZeroUtilityPotential(dan);
 		}
