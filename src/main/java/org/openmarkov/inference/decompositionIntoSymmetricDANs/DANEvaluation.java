@@ -33,7 +33,7 @@ public abstract class DANEvaluation extends Resolution {
 	public void setUtility(TablePotential utility) {
 		if (utility.getCriterion()==null){
 			utility.setCriterion(this.probNet.getDecisionCriteria().get(0));
-			/*System.out.println("Invokation of setUtility is only correct if the input paramenter is a utility parameter, i.e., its " +
+			/*System.out.println("Invokation of setUtility is only correct if the input parameter is a utility parameter, i.e., its " +
 					"criterion is different from null.");*/
 		}
 		this.utility = utility;

@@ -350,13 +350,28 @@ public class DANOperations {
 			// Project all potentials except the potential of the node
 
 			if (nodePotential==null || (!nodePotential.equals(potential))) {
-				Node node = probNet.getNode(potential.getConditionedVariable());
+				Variable conditionedVariable = potential.getConditionedVariable();
+				Node node = probNet.getNode(conditionedVariable);
 				if (potential instanceof TablePotential || potential instanceof ExactDistrPotential) {
 					// Maintain the type of potential.
 					node.setPotential(potential.project(decisionEvidence));
 				} else {
 					List<TablePotential> projectedPotentials = potential.tableProject(decisionEvidence, null);
-					node.setPotential(projectedPotentials.get(0));
+					TablePotential potentialProjectedFromTreeADD = projectedPotentials.get(0);
+					Potential newPotential;
+					Node newConditionedVariable = probNet.getNode(potentialProjectedFromTreeADD.getConditionedVariable());
+					if (((newConditionedVariable==null)||(newConditionedVariable.getNodeType()!=NodeType.UTILITY))
+							&& (node.getNodeType()==NodeType.UTILITY))					
+					{
+						List<Variable> newVarsPotential = new ArrayList<>();
+						newVarsPotential.add(conditionedVariable);
+						newVarsPotential.addAll(potentialProjectedFromTreeADD.getVariables());						
+						newPotential = new ExactDistrPotential(newVarsPotential,PotentialRole.UNSPECIFIED,potentialProjectedFromTreeADD.values);
+					}
+					else{
+						newPotential = potentialProjectedFromTreeADD;
+					}					
+					node.setPotential(newPotential);
 				}
 			}
 
@@ -548,16 +563,39 @@ public class DANOperations {
 			alwaysObservedVariables.removeAll(conditioningVariablesList);
 		}
 		if (evidenceCase != null) {
-			alwaysObservedVariables.removeAll(evidenceCase.getVariables());
+			for (Variable variable:evidenceCase.getVariables()){
+				Variable variableInDAN = null;
+				try {
+					variableInDAN = dan.getVariable(variable.getName());
+				} catch (NodeNotFoundException e) {
+					e.printStackTrace();
+				}
+				if (variableInDAN!=null){
+					alwaysObservedVariables.remove(variableInDAN);
+				}
+			}
 		}
 		return alwaysObservedVariables;
 	}
+	
+	
+
 	
    
     public static List<Variable> getChanceVariablesNotInEvidence(ProbNet dan, EvidenceCase evidenceCase) {
         List<Variable> variables = DANOperations.getChanceVariables(dan);
         if (evidenceCase != null) {
-			variables.removeAll(evidenceCase.getVariables());
+        	for (Variable variable:evidenceCase.getVariables()){
+				Variable variableInDAN = null;
+				try {
+					variableInDAN = dan.getVariable(variable.getName());
+				} catch (NodeNotFoundException e) {
+					e.printStackTrace();
+				}
+				if (variableInDAN!=null){
+					variables.remove(variableInDAN);
+				}
+			}
 		}
 		return variables;
     }

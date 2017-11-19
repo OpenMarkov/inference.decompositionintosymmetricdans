@@ -44,7 +44,7 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 	private DANDecisionTreeEvaluation(ProbNet dan, EvidenceCase evidenceCase, int maximumTreeDepth, int currentTreeDepth)
 			throws NotEvaluableNetworkException {
 		super(dan);
-		DANEvaluation evaluation;
+		
 		List<Variable> alwaysObservedVariables;
 		boolean thereAreDecisions = !dan.getNodes(NodeType.DECISION).isEmpty();
 
@@ -54,7 +54,8 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 			alwaysObservedVariables = DANOperations.getChanceVariablesNotInEvidence(dan, evidenceCase);
 		}
 
-		if ((currentTreeDepth == maximumTreeDepth) || (alwaysObservedVariables.isEmpty() && !thereAreDecisions)) {
+		if (currentTreeDepth == maximumTreeDepth || (alwaysObservedVariables.isEmpty() && !thereAreDecisions)) {
+			DANEvaluation evaluation;
 			evaluation = new DecompositionIntoSymmetricDANsEvaluation(dan, null, evidenceCase);
 			setProbabilityAndUtilityFromEvaluation(evaluation);
 			// Create the structure of leaves in the DT with utility nodes
@@ -70,7 +71,8 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 			if (!alwaysObservedVariables.isEmpty()) { // If O is not empty
 				Variable x = DANOperations.selectVariableWithoutAncestorsInVariables(alwaysObservedVariables, dan);
 				decisionTree = new DANDecisionTreeNode(x, dan);
-				for (State state : x.getStates()) {
+				State[] states = x.getStates();
+				for (State state : states) {
 					ProbNet dan_x = DANOperations.instantiate(dan, x, state);
 					try {
 						try {
