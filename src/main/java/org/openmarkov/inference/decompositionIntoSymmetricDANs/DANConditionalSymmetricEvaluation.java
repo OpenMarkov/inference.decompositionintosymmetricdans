@@ -8,6 +8,7 @@ import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.inference.tasks.VariableElimination.VEResolution;
 
@@ -16,22 +17,31 @@ public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 	public DANConditionalSymmetricEvaluation(ProbNet dan, List<Variable> conditioningVariables, EvidenceCase evidenceCase) throws NotEvaluableNetworkException{
 		super(dan);
 		VEResolution ver = null;
+		TablePotential probability = null;
+		TablePotential utility = null;
+		boolean callInference = true;
 		try {
-			ver = new VEResolution(dan,evidenceCase,conditioningVariables);
-		} catch (NotEvaluableNetworkException | IncompatibleEvidenceException
+			ver = new VEResolution(dan,DANOperations.translateEvidenceTo(dan,evidenceCase),conditioningVariables);
+		} catch (NotEvaluableNetworkException 
 				| UnexpectedInferenceException e) {
 			e.printStackTrace();
-		}
-		try {
-			setProbability(ver.getProbability());
-		} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
+		} catch (IncompatibleEvidenceException e) {
+			probability = DANOperations.createOneValuePotential(PotentialRole.CONDITIONAL_PROBABILITY,0.0);
+			utility = DANOperations.createZeroUtilityPotential(dan);
+			callInference = false;
+		} catch (Exception e) {
 			e.printStackTrace();
 		}
-		try {
-			TablePotential evalUtility = ver.getUtility();
-			setUtility(evalUtility);
-		} catch (UnexpectedInferenceException e) {
-			e.printStackTrace();
-		} 	
+		
+		if (callInference){
+			try {
+				probability = ver.getProbability();
+				utility = ver.getUtility();
+			} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
+				e.printStackTrace();
+			}
+		}
+		setProbability(probability);
+		setUtility(utility); 	
     }	
 }

@@ -632,6 +632,36 @@ public class DANOperations {
 		return newUtilityPotential;
 	}
 	
+	
+	/**
+	 * @param network
+	 * @return Transforms an evidence case to the set of variables in network. This method is necessary in case the evidence
+	 * of 'evidenceCase' has variables whose names appear in 'network', but in different Variable objects.
+	 * @throws IncompatibleEvidenceException 
+	 */
+	static EvidenceCase translateEvidenceTo(ProbNet network,EvidenceCase evidenceCase) throws Exception{
+		EvidenceCase newEvidenceCase = new EvidenceCase();
+		if (evidenceCase!=null){
+			for (Finding finding:evidenceCase.getFindings()){
+				Variable newVariable;
+				try {
+					newVariable = network.getVariable(finding.getVariable().getName());
+					State state = newVariable.getState(finding.getState());
+					Finding newFinding = new Finding(newVariable,state);			
+					newEvidenceCase.addFinding(newFinding);
+				} catch (NodeNotFoundException | InvalidStateException | IncompatibleEvidenceException e) {
+					throw new IncompatibleEvidenceException(null); 
+				} 
+				
+			}
+		}
+		else{
+			newEvidenceCase = null;
+		}
+		return newEvidenceCase;
+		
+	}
+	
 
 
     
