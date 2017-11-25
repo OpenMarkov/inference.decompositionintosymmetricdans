@@ -1,6 +1,5 @@
 package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.openmarkov.core.dt.DANDecisionTreeBranch;
@@ -28,12 +27,10 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 
 	public DANDecisionTreeEvaluation(ProbNet probNet) throws NotEvaluableNetworkException {
 		this(probNet, null, Integer.MAX_VALUE);
-		// TODO Auto-generated constructor stub
 	}
 
 	public DANDecisionTreeEvaluation(ProbNet probNet, int treeDepth) throws NotEvaluableNetworkException {
 		this(probNet, null, treeDepth);
-		// TODO Auto-generated constructor stub
 	}
 
 	public DANDecisionTreeEvaluation(ProbNet dan, EvidenceCase evidenceCase, int treeDepth)
@@ -41,10 +38,9 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 		this(dan, evidenceCase, treeDepth, 0);
 	}
 
-	private DANDecisionTreeEvaluation(ProbNet dan, EvidenceCase evidenceCase, int maximumTreeDepth, int currentTreeDepth)
-			throws NotEvaluableNetworkException {
+	private DANDecisionTreeEvaluation(ProbNet dan, EvidenceCase evidenceCase, int maximumTreeDepth,
+			int currentTreeDepth) throws NotEvaluableNetworkException {
 		super(dan);
-		
 		List<Variable> alwaysObservedVariables;
 		boolean thereAreDecisions = !dan.getNodes(NodeType.DECISION).isEmpty();
 
@@ -53,20 +49,21 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 		} else {
 			alwaysObservedVariables = DANOperations.getChanceVariablesNotInEvidence(dan, evidenceCase);
 		}
-
-		if (currentTreeDepth == maximumTreeDepth || (alwaysObservedVariables.isEmpty() && !thereAreDecisions)) {
+		boolean maximumTreeDepthReached = (currentTreeDepth == maximumTreeDepth);
+		if (maximumTreeDepthReached || (alwaysObservedVariables.isEmpty() && !thereAreDecisions)) {
 			DANEvaluation evaluation;
-			evaluation = new DecompositionIntoSymmetricDANsEvaluation(dan, null, evidenceCase);
+			if (maximumTreeDepthReached) {
+				evaluation = new DANConditionalSymmetricEvaluation(dan, null, evidenceCase);
+			} else {// alwaysObservedVariables.isEmpty() && !thereAreDecisions
+				evaluation = new DecompositionIntoSymmetricDANsEvaluation(dan, null, evidenceCase);
+			}
 			setProbabilityAndUtilityFromEvaluation(evaluation);
 			// Create the structure of leaves in the DT with utility nodes
 			Node svNode = DecisionTreeBuilder.getSuperValueNode(dan);
-			decisionTree = new DecisionTreeNode (svNode);
-
+			decisionTree = new DecisionTreeNode(svNode);
 		} else {
 			// These three variables store the results of the recursive
 			// invocations of the method
-			List<TablePotential> probabilityPotentials = new ArrayList<>();
-			List<TablePotential> utilityPotentials = new ArrayList<>();
 			int nextTreeDepth = currentTreeDepth + 1;
 			if (!alwaysObservedVariables.isEmpty()) { // If O is not empty
 				Variable x = DANOperations.selectVariableWithoutAncestorsInVariables(alwaysObservedVariables, dan);
@@ -74,72 +71,62 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 				State[] states = x.getStates();
 				for (State state : states) {
 					ProbNet dan_x = DANOperations.instantiate(dan, x, state);
+					DANDecisionTreeEvaluation auxEval = null;
 					try {
-						try {
-							DANDecisionTreeEvaluation auxEval;
-							auxEval = new DANDecisionTreeEvaluation(dan_x, DANOperations.extendEvidenceCase(
-									evidenceCase, x, state), maximumTreeDepth, nextTreeDepth);
-							probabilityPotentials.add(auxEval.getProbability());
-							utilityPotentials.add(auxEval.getUtility());
-							addBranchAndChildToDecisionTree(dan, x, state, auxEval);
-						} catch (UnexpectedInferenceException | InvalidStateException e) {
-							e.printStackTrace();
-						}
-					} catch (IncompatibleEvidenceException e) {
+						auxEval = new DANDecisionTreeEvaluation(dan_x,
+								DANOperations.extendEvidenceCase(evidenceCase, x, state), maximumTreeDepth,
+								nextTreeDepth);
+					} catch (InvalidStateException | IncompatibleEvidenceException e) {
 						e.printStackTrace();
 					}
+					storeChildEvaluationResultsAndUpdateDecisionTree(dan, x, state, auxEval);
 				}
-				conditionEliminateChanceAndSetProbabilityAndUtility(dan,probabilityPotentials, utilityPotentials, x);
-
+				conditionEliminateChanceAndSetProbabilityAndUtility(dan, x);
 			} else {
 				Variable rootDecision;
+				// Get the decisions that can be made first
 				List<Node> nextDecisions = DANOperations.getNextDecisions(dan);
-				if (nextDecisions.size() == 1) { // If exactly one decision D
-													// can be made first
-					Variable decisionVariable = nextDecisions.get(0).getVariable();
-					decisionTree = new DANDecisionTreeNode(decisionVariable, dan);
-					for (State state : decisionVariable.getStates()) {
-						ProbNet dan_x = DANOperations.instantiate(dan, decisionVariable, state);
+				if (nextDecisions.size() == 1) { // If exactly one decision D can be made first
+					rootDecision = nextDecisions.get(0).getVariable();
+					decisionTree = new DANDecisionTreeNode(rootDecision, dan);
+					for (State state : rootDecision.getStates()) {
+						ProbNet dan_x = DANOperations.instantiate(dan, rootDecision, state);
 						DANDecisionTreeEvaluation eval = new DANDecisionTreeEvaluation(dan_x, evidenceCase,
 								maximumTreeDepth, nextTreeDepth);
-						try {
-							probabilityPotentials.add(eval.getProbability());
-							utilityPotentials.add(eval.getUtility());
-							addBranchAndChildToDecisionTree(dan_x, decisionVariable, state, eval);
-						} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
-							e.printStackTrace();
-						}
+						storeChildEvaluationResultsAndUpdateDecisionTree(dan_x, rootDecision, state, eval);
 					}
-					rootDecision = decisionVariable;
 				} else {// Several decisions can be made first
-					// Get the decisions that can be made first
-					List<Node> candidateDecisions = DANOperations.getNextDecisions(dan);
-					rootDecision = DANOperations.createDummyVariableOfOrder(candidateDecisions);
+					rootDecision = DANOperations.createDummyVariableOfOrder(nextDecisions);
 					Node orderDecisionNode = new Node(probNet, rootDecision, NodeType.DECISION);
 					decisionTree = new DANDecisionTreeNode(orderDecisionNode, dan);
 					// Prioritize each decision
-					for (Node decision : candidateDecisions) {
+					for (Node decision : nextDecisions) {
 						ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision);
 						DANDecisionTreeEvaluation eval = new DANDecisionTreeEvaluation(prioritizedDAN, evidenceCase,
 								maximumTreeDepth, nextTreeDepth);
 						try {
-							probabilityPotentials.add(eval.getProbability());
-							utilityPotentials.add(eval.getUtility());
-							addBranchAndChildToDecisionTree(prioritizedDAN, rootDecision,
+							storeChildEvaluationResultsAndUpdateDecisionTree(prioritizedDAN, rootDecision,
 									rootDecision.getState(decision.getName()), eval);
-						} catch (IncompatibleEvidenceException | UnexpectedInferenceException | InvalidStateException e) {
+						} catch (InvalidStateException e) {
 							e.printStackTrace();
 						}
 					}
 				}
-				conditionMaximizeAndSetProbabilityAndUtility(dan,probabilityPotentials, utilityPotentials, rootDecision);
+				conditionMaximizeAndSetProbabilityAndUtility(dan, rootDecision);
 			}
 		}
-		decisionTree.setUtility(getOnlyValuePotential(utility));
-		decisionTree.setScenarioProbability(getOnlyValuePotential(probability));
+		try {
+			decisionTree.setScenarioProbability(getOnlyValuePotential(this.getProbability()));
+			decisionTree.setUtility(getOnlyValuePotential(this.getUtility()));
+		} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
+			e.printStackTrace();
+		}
 	}
 
-
+	private void storeChildEvaluationResultsAndUpdateDecisionTree(ProbNet dan, Variable x, State state, DANDecisionTreeEvaluation auxEval) {
+		super.addResultsOfChildEvaluation(auxEval);
+		addBranchAndChildToDecisionTree(dan, x, state, auxEval);
+	}	
 
 	private void addBranchAndChildToDecisionTree(ProbNet dan, Variable x, State state, DANDecisionTreeEvaluation auxEval) {
 		DANDecisionTreeBranch treeBranch = new DANDecisionTreeBranch(dan, x, state);

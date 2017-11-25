@@ -17,11 +17,26 @@ import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.core.model.network.potential.operation.Marginalization;
+import org.openmarkov.core.model.network.potential.operation.MaxOutVariable;
+import org.openmarkov.core.model.network.potential.operation.SumOutVariable;
 import org.openmarkov.core.model.network.type.NetworkType;
 
 public abstract class DANEvaluation extends Resolution {
-	protected TablePotential probability;
-	protected TablePotential utility;
+	
+	/**
+	 * These two attributes are the result of the evaluation
+	 */
+	private TablePotential probability;
+	private TablePotential utility;
+	
+	
+	/**
+	 * These two attributes are used for storing the results of evaluating the children in a decomposition scheme
+	 * The i-th element of each list corresponds to the result of the evaluation of the i-th child
+	 */
+	protected List<TablePotential> childrenProbability; 
+	protected List<TablePotential> childrenUtility;
 
 	public void setProbability(TablePotential probability) {
 		if (probability == null){
@@ -50,7 +65,9 @@ public abstract class DANEvaluation extends Resolution {
 	}
 
 	public DANEvaluation(ProbNet probNet) throws NotEvaluableNetworkException {
-		super(probNet);		
+		super(probNet);
+		childrenProbability = new ArrayList<>();
+		childrenUtility = new ArrayList<>();
 	}
 
 	@Override
@@ -100,12 +117,13 @@ public abstract class DANEvaluation extends Resolution {
 	protected void eliminateChanceVariable(ProbNet dan,Variable x, List<TablePotential> probabilityPotentials,
 			List<TablePotential> utilityPotentials) {
 		TablePotential probProduct = DiscretePotentialOperations.multiply(probabilityPotentials);
-		List<TablePotential> sumOutResult = DiscretePotentialOperations.sumOutVariable(x, Arrays.asList(probProduct));
+		Marginalization marginalization = new SumOutVariable(x, Arrays.asList(probProduct));
+		TablePotential marginalizationProbProduct = marginalization.getProbability();
 		TablePotential factorProduct;
 		TablePotential newProbability;
 		boolean isZeroProbability = false;
-		if (sumOutResult.size() > 0) {
-			newProbability = sumOutResult.get(0);
+		if (marginalizationProbProduct!=null) {
+			newProbability = marginalizationProbProduct;
 			if (!hasZero(newProbability)){
 				factorProduct = DiscretePotentialOperations.divide(probProduct, newProbability);
 			}
@@ -123,8 +141,7 @@ public abstract class DANEvaluation extends Resolution {
 			List<TablePotential> auxCollPots = new ArrayList<>();
 			auxCollPots.add(factorProduct);
 			auxCollPots.addAll(utilityPotentials);
-			List<TablePotential> sumOutUtilResult = DiscretePotentialOperations.sumOutVariable(x, auxCollPots);
-			newUtility = DANOperations.sumUtilityPotentials(dan,sumOutUtilResult);
+			newUtility = (new SumOutVariable(x,auxCollPots)).getUtility();
 			newUtility.setPotentialRole(PotentialRole.UNSPECIFIED);
 		}
 		else{
@@ -143,9 +160,8 @@ public abstract class DANEvaluation extends Resolution {
 	}
 
 	protected void maximizeAndSetUtility(ProbNet dan, Variable rootDecision, List<TablePotential> conditionedUtilityPotentials) {
-		List<TablePotential> maxResult = DiscretePotentialOperations.maxOutVariable(rootDecision,
-				conditionedUtilityPotentials);
-		TablePotential newUtilityPotential = DANOperations.sumUtilityPotentials(dan,maxResult);
+		Marginalization marginalization = new MaxOutVariable(rootDecision,conditionedUtilityPotentials);
+		TablePotential newUtilityPotential = marginalization.getUtility();
 		if (newUtilityPotential == null) {
 			newUtilityPotential = DANOperations.createZeroUtilityPotential(dan);
 		}
@@ -154,8 +170,6 @@ public abstract class DANEvaluation extends Resolution {
 
 	/**
 	 * @param dan 
-	 * @param probabilityPotentials
-	 * @param utilityPotentials
 	 * @param d
 	 *            First, it conditions on 'd' the sets 'probabilityPotentials'
 	 *            and 'utilityPotentials'. Second, it maximizes over 'd' the
@@ -163,12 +177,12 @@ public abstract class DANEvaluation extends Resolution {
 	 *            probability and utility potentials in the corresponding
 	 *            attributes of the object.
 	 */
-	protected void conditionMaximizeAndSetProbabilityAndUtility(ProbNet dan, List<TablePotential> probabilityPotentials,
-			List<TablePotential> utilityPotentials, Variable d) {
-		setProbability(probabilityPotentials.get(0));
+	protected void conditionMaximizeAndSetProbabilityAndUtility(ProbNet dan, Variable d) {
+		// We take the probability of any of the children, as it should be equal
+		setProbability(childrenProbability.get(0));
 		List<TablePotential> conditionedUtilityPotentials = null;
 		try {
-			conditionedUtilityPotentials = DANOperations.conditionPotentials(utilityPotentials, d);
+			conditionedUtilityPotentials = DANOperations.conditionPotentials(childrenUtility, d);
 		} catch (NonProjectablePotentialException | WrongCriterionException e) {
 			e.printStackTrace();
 		}
@@ -176,26 +190,30 @@ public abstract class DANEvaluation extends Resolution {
 	}
 
 	/**
-	 * @param probabilityPotentials
-	 * @param utilityPotentials
-	 * @param x
-	 *            Variable First, it conditions on 'x' the sets
-	 *            'probabilityPotentials' and 'utilityPotentials'. Second, it
-	 *            marginalizes 'x' out of the resulting potentials. Third, it
-	 *            stores the resulting probability and utility potentials in the
-	 *            corresponding attributes of the object.
+	 * @param x Variable
+	 * This method...:
+	 * First, it conditions on Vaiable 'x' the sets 'probabilityPotentials' and 'utilityPotentials'.
+	 * Second, it marginalizes 'x' out of the resulting potentials of the first step.
+	 * Third, it stores the resulting probability and utility potentials in the corresponding attributes.
 	 */
-	protected void conditionEliminateChanceAndSetProbabilityAndUtility(ProbNet dan,List<TablePotential> probabilityPotentials,
-			List<TablePotential> utilityPotentials, Variable x) {
+	protected void conditionEliminateChanceAndSetProbabilityAndUtility(ProbNet dan,Variable x) {
 		List<TablePotential> conditionedProbabilityPotentials = null;
 		List<TablePotential> conditionedUtilityPotentials = null;
 		try {
-			conditionedProbabilityPotentials = DANOperations.conditionPotentials(probabilityPotentials, x);
-			conditionedUtilityPotentials = DANOperations.conditionPotentials(utilityPotentials, x);
+			conditionedProbabilityPotentials = DANOperations.conditionPotentials(childrenProbability, x);
+			conditionedUtilityPotentials = DANOperations.conditionPotentials(childrenUtility, x);
 		} catch (NonProjectablePotentialException | WrongCriterionException e1) {
 			e1.printStackTrace();
 		}
 		eliminateChanceVariable(dan, x, conditionedProbabilityPotentials, conditionedUtilityPotentials);
 	}
-
+	
+	protected void addResultsOfChildEvaluation(DANEvaluation auxEval) {
+		try {
+			childrenProbability.add(auxEval.getProbability());
+			childrenUtility.add(auxEval.getUtility());
+		} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
+			e.printStackTrace();
+		}					
+	}
 }
