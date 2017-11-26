@@ -348,7 +348,6 @@ public class DANOperations {
 
 		for (Potential potential : probNet.getPotentials(variable)) {
 			// Project all potentials except the potential of the node
-
 			if (nodePotential==null || (!nodePotential.equals(potential))) {
 				Variable conditionedVariable = potential.getConditionedVariable();
 				Node node = probNet.getNode(conditionedVariable);
@@ -356,12 +355,15 @@ public class DANOperations {
 					// Maintain the type of potential.
 					node.setPotential(potential.project(decisionEvidence));
 				} else {
+					//We ensure here that the first variable of a utility potential is the variable of the utility node.
+					//This condition is necessary to correctly evaluate the network with VariableEliminationCore
 					List<TablePotential> projectedPotentials = potential.tableProject(decisionEvidence, null);
 					TablePotential potentialProjectedFromTreeADD = projectedPotentials.get(0);
 					Potential newPotential;
 					Node newConditionedVariable = probNet.getNode(potentialProjectedFromTreeADD.getConditionedVariable());
-					if (((newConditionedVariable==null)||(newConditionedVariable.getNodeType()!=NodeType.UTILITY))
-							&& (node.getNodeType()==NodeType.UTILITY))					
+					NodeType utilityType = NodeType.UTILITY;
+					if (((newConditionedVariable==null)||(newConditionedVariable.getNodeType()!=utilityType))
+							&& (node.getNodeType()==utilityType))					
 					{
 						List<Variable> newVarsPotential = new ArrayList<>();
 						newVarsPotential.add(conditionedVariable);
@@ -374,7 +376,6 @@ public class DANOperations {
 					node.setPotential(newPotential);
 				}
 			}
-
 		}
 	}
 

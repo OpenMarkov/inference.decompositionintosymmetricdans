@@ -82,11 +82,14 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 	}
 	
 	/**
-	 * @param dan ProbNet corresponding to a DAN
+	 * @param dan
+	 *            ProbNet corresponding to a Decision Analysis Network (DAN)
 	 * @param conditioningVariables
 	 * @param evidenceCase
-	 * This method evaluates a child dan (obtained by adding a finding to the existing evidence) and adds (stores) the results in the attributes
-	 * 'childrenProbability' and 'utilityProbability'
+	 *            This method (1) executes a recursive (child) evaluation with
+	 *            parameters 'dan', 'conditioningVariables', and 'evidenceCase',
+	 *            (2) adds the results of the child evaluation to the attributes
+	 *            of this object 'childrenProbability' and 'childrenUtility'
 	 */
 	private void childEvaluationDecompositionIntoSymmetricDANs(ProbNet dan, List<Variable> conditioningVariables,
 			EvidenceCase evidenceCase) {
