@@ -10,6 +10,7 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
+import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.tasks.VariableElimination.VEResolution;
 
 public class DANConditionalSymmetricEvaluation extends DANEvaluation {
@@ -26,8 +27,8 @@ public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 				| UnexpectedInferenceException e) {
 			e.printStackTrace();
 		} catch (IncompatibleEvidenceException e) {
-			probability = DANOperations.createOneValuePotential(PotentialRole.CONDITIONAL_PROBABILITY,0.0);
-			utility = DANOperations.createZeroUtilityPotential(dan);
+			probability = DiscretePotentialOperations.createOneValuePotential(PotentialRole.CONDITIONAL_PROBABILITY,0.0);
+			utility = DiscretePotentialOperations.createZeroUtilityPotential(dan);
 			callInference = false;
 		} catch (Exception e) {
 			e.printStackTrace();

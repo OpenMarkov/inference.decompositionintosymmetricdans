@@ -526,7 +526,7 @@ public class DANOperations {
 		}
 		TablePotential result = DiscretePotentialOperations.sum(utilPotentials);
 		if (result == null) {
-			result = createZeroUtilityPotential(dan);
+			result = DiscretePotentialOperations.createZeroUtilityPotential(dan);
 		}
 		return result;
 	}
@@ -614,24 +614,7 @@ public class DANOperations {
     }
 
 	
-	static TablePotential createZeroUtilityPotential(ProbNet dan) {
-		TablePotential newPotential = createOneValuePotential(PotentialRole.UNSPECIFIED,0.0);
-		newPotential.setCriterion(dan.getDecisionCriteria().get(0));		
-		return newPotential;
-	}
 	
-	static TablePotential createUnityProbabilityPotential() {
-		return createOneValuePotential(PotentialRole.CONDITIONAL_PROBABILITY,1.0);
-	}
-	
-	static TablePotential createOneValuePotential(PotentialRole role,double value) {
-		TablePotential newUtilityPotential;
-		newUtilityPotential = new TablePotential(role);
-		double values[] = new double[1];
-		values[0] = value;
-		newUtilityPotential.setValues(values);
-		return newUtilityPotential;
-	}
 	
 	
 	/**

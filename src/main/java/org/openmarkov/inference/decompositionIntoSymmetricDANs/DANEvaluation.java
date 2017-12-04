@@ -4,9 +4,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+
+import org.openmarkov.core.exception.CostEffectivenessException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
+import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.tasks.Resolution;
@@ -18,9 +21,10 @@ import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.potential.operation.Marginalization;
-import org.openmarkov.core.model.network.potential.operation.MaxOutVariable;
 import org.openmarkov.core.model.network.potential.operation.SumOutVariable;
 import org.openmarkov.core.model.network.type.NetworkType;
+import org.openmarkov.inference.variableElimination.ChanceVariableElimination;
+import org.openmarkov.inference.variableElimination.DecisionVariableElimination;
 
 public abstract class DANEvaluation extends Resolution {
 	
@@ -40,7 +44,7 @@ public abstract class DANEvaluation extends Resolution {
 
 	public void setProbability(TablePotential probability) {
 		if (probability == null){
-			probability = DANOperations.createUnityProbabilityPotential();
+			probability = DiscretePotentialOperations.createUnityProbabilityPotential();
 		}
 		this.probability = probability;
 	}
@@ -114,7 +118,7 @@ public abstract class DANEvaluation extends Resolution {
 	 *            utility potential that are stored in the attributes
 	 *            "probability" and "utility" respectively.
 	 */
-	protected void eliminateChanceVariable(ProbNet dan,Variable x, List<TablePotential> probabilityPotentials,
+	/*protected void eliminateChanceVariableOld(ProbNet dan,Variable x, List<TablePotential> probabilityPotentials,
 			List<TablePotential> utilityPotentials) {
 		TablePotential probProduct = DiscretePotentialOperations.multiply(probabilityPotentials);
 		Marginalization marginalization = new SumOutVariable(x, Arrays.asList(probProduct));
@@ -128,11 +132,11 @@ public abstract class DANEvaluation extends Resolution {
 				factorProduct = DiscretePotentialOperations.divide(probProduct, newProbability);
 			}
 			else{
-				factorProduct = DANOperations.createOneValuePotential(PotentialRole.CONDITIONAL_PROBABILITY, 0.0);
+				factorProduct = DiscretePotentialOperations.createOneValuePotential(PotentialRole.CONDITIONAL_PROBABILITY, 0.0);
 				isZeroProbability = true;
 			}
 		} else {
-			newProbability = DANOperations.createUnityProbabilityPotential();
+			newProbability = DiscretePotentialOperations.createUnityProbabilityPotential();
 			factorProduct = probProduct;
 		}
 		setProbability(newProbability);
@@ -145,9 +149,31 @@ public abstract class DANEvaluation extends Resolution {
 			newUtility.setPotentialRole(PotentialRole.UNSPECIFIED);
 		}
 		else{
-			newUtility = DANOperations.createZeroUtilityPotential(dan);
+			newUtility = DiscretePotentialOperations.createZeroUtilityPotential(dan);
 		}
 		setUtility(newUtility);
+	}*/
+	
+	/**
+	 * @param x
+	 * @param probabilityPotentials
+	 * @param utilityPotentials
+	 *            It eliminates the variable 'x' from the sets of 'probability'
+	 *            and 'utility' potentials (as in a variable-elimination
+	 *            scheme). The result of the method are a probability and
+	 *            utility potential that are stored in the attributes
+	 *            "probability" and "utility" respectively.
+	 */
+	protected void eliminateChanceVariable(ProbNet dan,Variable x, List<TablePotential> probabilityPotentials,
+			List<TablePotential> utilityPotentials) {
+		ChanceVariableElimination elimination = null;
+		try {
+			elimination = new ChanceVariableElimination(x,probabilityPotentials,utilityPotentials);
+		} catch (CostEffectivenessException e) {
+			e.printStackTrace();
+		}
+		setProbability(elimination.getMarginalProbability());
+		setUtility(DiscretePotentialOperations.sum(elimination.getUtilityPotentials()));
 	}
 	
 	private static boolean hasZero(TablePotential potential){
@@ -159,12 +185,20 @@ public abstract class DANEvaluation extends Resolution {
 		return isZero;
 	}
 
-	protected void maximizeAndSetUtility(ProbNet dan, Variable rootDecision, List<TablePotential> conditionedUtilityPotentials) {
-		Marginalization marginalization = new MaxOutVariable(rootDecision,conditionedUtilityPotentials);
-		TablePotential newUtilityPotential = marginalization.getUtility();
-		if (newUtilityPotential == null) {
-			newUtilityPotential = DANOperations.createZeroUtilityPotential(dan);
+	protected void maximizeAndSetUtility(ProbNet dan, Variable rootDecision, TablePotential probability, List<TablePotential> conditionedUtilityPotentials) {
+		
+		DecisionVariableElimination elimination = null;
+		try {
+			elimination = new DecisionVariableElimination(rootDecision,Arrays.asList(probability),conditionedUtilityPotentials);
+		} catch (PotentialOperationException e) {
+			e.printStackTrace();
 		}
+		
+		TablePotential newUtilityPotential = elimination.getUtility();
+		if (newUtilityPotential == null) {
+			newUtilityPotential = DiscretePotentialOperations.createZeroUtilityPotential(dan);
+		}
+		setProbability(elimination.getProjectedProbability());
 		setUtility(newUtilityPotential);
 	}
 
@@ -186,7 +220,7 @@ public abstract class DANEvaluation extends Resolution {
 		} catch (NonProjectablePotentialException | WrongCriterionException e) {
 			e.printStackTrace();
 		}
-		maximizeAndSetUtility(dan,d, conditionedUtilityPotentials);
+		maximizeAndSetUtility(dan,d, childrenProbability.get(0),conditionedUtilityPotentials);
 	}
 
 	/**
