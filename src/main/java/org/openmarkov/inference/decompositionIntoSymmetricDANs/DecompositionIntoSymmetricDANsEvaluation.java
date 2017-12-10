@@ -33,7 +33,7 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 		symmetricObservedVariables.removeAll(asymmetricObservedVariables);
 		List<Variable> newConditioningVariablesList = DANOperations.join(conditioningVariablesList,
 				symmetricObservedVariables);
-		if (DANOperations.isSymmetric(dan, evidenceCase)) {//The DAN is symmetric
+		if (DANOperations.isSymmetric(dan, evidenceCase)) {//The DAN is symmetric		
 			DANConditionalSymmetricEvaluation evaluation = new DANConditionalSymmetricEvaluation(dan,
 					newConditioningVariablesList, evidenceCase);
 			setProbabilityAndUtilityFromEvaluation(evaluation);			

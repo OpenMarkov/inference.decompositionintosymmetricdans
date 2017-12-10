@@ -51,9 +51,7 @@ public abstract class DANEvaluation extends Resolution {
 
 	public void setUtility(TablePotential utility) {
 		if (utility.getCriterion()==null){
-			utility.setCriterion(this.probNet.getDecisionCriteria().get(0));
-			/*System.out.println("Invokation of setUtility is only correct if the input parameter is a utility parameter, i.e., its " +
-					"criterion is different from null.");*/
+			utility.setCriterion(this.probNet.getDecisionCriteria().get(0));			
 		}
 		this.utility = utility;
 	}
@@ -249,5 +247,28 @@ public abstract class DANEvaluation extends Resolution {
 		} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
 			e.printStackTrace();
 		}					
+	}
+	
+	public static boolean hasIncorrectProbability(TablePotential pot) {
+		boolean isCorrect = true;
+		if (pot != null) {
+			double[] values = pot.values;
+			for (int i = 0; i < values.length && isCorrect; i++) {
+				double value = values[i];
+				isCorrect = value >= 0.0 && value <= 1.0;
+			}
+		}
+		return !isCorrect;
+	}
+	
+	public static boolean containsValue(TablePotential pot,double v) {
+		boolean containsValue = false;
+		if (pot != null) {
+			double[] values = pot.values;
+			for (int i = 0; i < values.length && !containsValue; i++) {
+				containsValue = values[i]==v;
+			}
+		}
+		return containsValue;
 	}
 }

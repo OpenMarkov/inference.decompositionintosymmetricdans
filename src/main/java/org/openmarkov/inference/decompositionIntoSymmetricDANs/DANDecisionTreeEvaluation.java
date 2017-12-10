@@ -168,6 +168,6 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 	
 	
 	private double getOnlyValuePotential(TablePotential potential){
-		return potential.values[0];
+		return potential.getFirstValue();
 	}
 }
