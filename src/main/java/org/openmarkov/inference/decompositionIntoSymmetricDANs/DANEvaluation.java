@@ -148,6 +148,7 @@ public abstract class DANEvaluation extends Resolution {
 		}
 		setUtility(newUtility);
 	}*/
+
 	
 	/**
 	 * @param x
@@ -171,15 +172,8 @@ public abstract class DANEvaluation extends Resolution {
 		setUtility(DiscretePotentialOperations.sum(elimination.getUtilityPotentials()));
 	}
 	
-	private static boolean hasZero(TablePotential potential){
-		double[] values = potential.values;
-		boolean isZero = false;
-		for (int i=0; i< values.length  && !isZero;i++){
-			isZero = values[i]==0;			
-		}
-		return isZero;
-	}
-
+	
+	
 	protected void maximizeAndSetUtility(ProbNet dan, Variable rootDecision, TablePotential probability, List<TablePotential> conditionedUtilityPotentials) {
 		
 		DecisionVariableElimination elimination = null;
