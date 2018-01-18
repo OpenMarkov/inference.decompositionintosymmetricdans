@@ -11,7 +11,7 @@ import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.inference.tasks.VariableElimination.VEResolution;
+import org.openmarkov.inference.variableElimination.tasks.VEResolution;
 
 public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 		
