@@ -5,10 +5,12 @@ import java.util.List;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.PotentialRole;
+import org.openmarkov.core.model.network.potential.StrategyTree;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.variableElimination.tasks.VEEvaluation;
@@ -22,7 +24,9 @@ public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 		TablePotential utility = null;
 		boolean callInference = true;
 		try {
-			ver = new VEEvaluation(dan,DANOperations.translateEvidenceTo(dan,evidenceCase),conditioningVariables);
+			ver = new VEEvaluation(dan);
+			ver.setPreResolutionEvidence(DANOperations.translateEvidenceTo(dan,evidenceCase));
+			ver.setConditioningVariables(conditioningVariables);
 		} catch (NotEvaluableNetworkException 
 				| UnexpectedInferenceException e) {
 			e.printStackTrace();
@@ -44,5 +48,18 @@ public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 		}
 		setProbability(probability);
 		setUtility(utility); 	
-    }	
+    }
+
+	@Override public StrategyTree getOptimalStrategyTree()
+			throws UnexpectedInferenceException, IncompatibleEvidenceException, NotEvaluableNetworkException {
+		return null;
+	}
+
+	@Override public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
+
+	}
+
+	@Override public void setConditioningVariables(List<Variable> conditioningVariables) {
+
+	}
 }

@@ -23,32 +23,32 @@ import org.openmarkov.core.model.network.type.NetworkType;
 import org.openmarkov.inference.variableElimination.ChanceVariableElimination;
 import org.openmarkov.inference.variableElimination.DecisionVariableElimination;
 
-public abstract class DANEvaluation extends Evaluation {
-	
+public abstract class DANEvaluation implements Evaluation {
+
 	/**
 	 * These two attributes are the result of the evaluation
 	 */
 	private TablePotential probability;
 	private TablePotential utility;
-	
-	
+	private ProbNet probNet;
+
 	/**
 	 * These two attributes are used for storing the results of evaluating the children in a decomposition scheme
 	 * The i-th element of each list corresponds to the result of the evaluation of the i-th child
 	 */
-	protected List<TablePotential> childrenProbability; 
+	protected List<TablePotential> childrenProbability;
 	protected List<TablePotential> childrenUtility;
 
 	public void setProbability(TablePotential probability) {
-		if (probability == null){
+		if (probability == null) {
 			probability = DiscretePotentialOperations.createUnityProbabilityPotential();
 		}
 		this.probability = probability;
 	}
 
 	public void setUtility(TablePotential utility) {
-		if (utility.getCriterion()==null){
-			utility.setCriterion(this.probNet.getDecisionCriteria().get(0));			
+		if (utility.getCriterion() == null) {
+			utility.setCriterion(this.probNet.getDecisionCriteria().get(0));
 		}
 		this.utility = utility;
 	}
@@ -63,45 +63,21 @@ public abstract class DANEvaluation extends Evaluation {
 
 	}
 
-	public DANEvaluation(ProbNet probNet) throws NotEvaluableNetworkException {
-		super(probNet);
+	public DANEvaluation(ProbNet network) throws NotEvaluableNetworkException {
+		this.probNet = network.copy();
 		childrenProbability = new ArrayList<>();
 		childrenUtility = new ArrayList<>();
 	}
 
-	@Override
-	public TablePotential getProbability() throws IncompatibleEvidenceException, UnexpectedInferenceException {
+	@Override public TablePotential getProbability()
+			throws IncompatibleEvidenceException, UnexpectedInferenceException {
 		return probability;
 	}
 
-	@Override
-	public TablePotential getUtility() throws UnexpectedInferenceException {
+	@Override public TablePotential getUtility() throws UnexpectedInferenceException {
 		return utility;
 	}
 
-	@Override
-	public Potential getOptimalPolicy(Variable decisionVariable) {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	@Override
-	public HashMap<Variable, Potential> getOptimalPolicies() {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	@Override
-	protected List<PNConstraint> initializeAdditionalConstraints() {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	@Override
-	protected List<NetworkType> initializeNetworkTypesApplicable() {
-		// TODO Auto-generated method stub
-		return null;
-	}
 
 	/**
 	 * @param x
@@ -149,40 +125,38 @@ public abstract class DANEvaluation extends Evaluation {
 		setUtility(newUtility);
 	}*/
 
-	
 	/**
 	 * @param x
 	 * @param probabilityPotentials
-	 * @param utilityPotentials
-	 *            It eliminates the variable 'x' from the sets of 'probability'
-	 *            and 'utility' potentials (as in a variable-elimination
-	 *            scheme). The result of the method are a probability and
-	 *            utility potential that are stored in the attributes
-	 *            "probability" and "utility" respectively.
+	 * @param utilityPotentials     It eliminates the variable 'x' from the sets of 'probability'
+	 *                              and 'utility' potentials (as in a variable-elimination
+	 *                              scheme). The result of the method are a probability and
+	 *                              utility potential that are stored in the attributes
+	 *                              "probability" and "utility" respectively.
 	 */
-	protected void eliminateChanceVariable(ProbNet dan,Variable x, List<TablePotential> probabilityPotentials,
+	protected void eliminateChanceVariable(ProbNet dan, Variable x, List<TablePotential> probabilityPotentials,
 			List<TablePotential> utilityPotentials) {
 		ChanceVariableElimination elimination = null;
 		try {
-			elimination = new ChanceVariableElimination(x,probabilityPotentials,utilityPotentials);
+			elimination = new ChanceVariableElimination(x, probabilityPotentials, utilityPotentials);
 		} catch (CostEffectivenessException e) {
 			e.printStackTrace();
 		}
 		setProbability(elimination.getMarginalProbability());
 		setUtility(DiscretePotentialOperations.sum(elimination.getUtilityPotentials()));
 	}
-	
-	
-	
-	protected void maximizeAndSetUtility(ProbNet dan, Variable rootDecision, TablePotential probability, List<TablePotential> conditionedUtilityPotentials) {
-		
+
+	protected void maximizeAndSetUtility(ProbNet dan, Variable rootDecision, TablePotential probability,
+			List<TablePotential> conditionedUtilityPotentials) {
+
 		DecisionVariableElimination elimination = null;
 		try {
-			elimination = new DecisionVariableElimination(rootDecision,Arrays.asList(probability),conditionedUtilityPotentials);
+			elimination = new DecisionVariableElimination(rootDecision, Arrays.asList(probability),
+					conditionedUtilityPotentials);
 		} catch (PotentialOperationException e) {
 			e.printStackTrace();
 		}
-		
+
 		TablePotential newUtilityPotential = elimination.getUtility();
 		if (newUtilityPotential == null) {
 			newUtilityPotential = DiscretePotentialOperations.createZeroUtilityPotential(dan);
@@ -192,9 +166,8 @@ public abstract class DANEvaluation extends Evaluation {
 	}
 
 	/**
-	 * @param dan 
-	 * @param d
-	 *            First, it conditions on 'd' the sets 'probabilityPotentials'
+	 * @param dan
+	 * @param d   First, it conditions on 'd' the sets 'probabilityPotentials'
 	 *            and 'utilityPotentials'. Second, it maximizes over 'd' the
 	 *            resulting potentials. Third, it stores the resulting
 	 *            probability and utility potentials in the corresponding
@@ -209,17 +182,17 @@ public abstract class DANEvaluation extends Evaluation {
 		} catch (NonProjectablePotentialException | WrongCriterionException e) {
 			e.printStackTrace();
 		}
-		maximizeAndSetUtility(dan,d, childrenProbability.get(0),conditionedUtilityPotentials);
+		maximizeAndSetUtility(dan, d, childrenProbability.get(0), conditionedUtilityPotentials);
 	}
 
 	/**
 	 * @param x Variable
-	 * This method...:
-	 * First, it conditions on Vaiable 'x' the sets 'probabilityPotentials' and 'utilityPotentials'.
-	 * Second, it marginalizes 'x' out of the resulting potentials of the first step.
-	 * Third, it stores the resulting probability and utility potentials in the corresponding attributes.
+	 *          This method...:
+	 *          First, it conditions on Vaiable 'x' the sets 'probabilityPotentials' and 'utilityPotentials'.
+	 *          Second, it marginalizes 'x' out of the resulting potentials of the first step.
+	 *          Third, it stores the resulting probability and utility potentials in the corresponding attributes.
 	 */
-	protected void conditionEliminateChanceAndSetProbabilityAndUtility(ProbNet dan,Variable x) {
+	protected void conditionEliminateChanceAndSetProbabilityAndUtility(ProbNet dan, Variable x) {
 		List<TablePotential> conditionedProbabilityPotentials = null;
 		List<TablePotential> conditionedUtilityPotentials = null;
 		try {
@@ -230,16 +203,16 @@ public abstract class DANEvaluation extends Evaluation {
 		}
 		eliminateChanceVariable(dan, x, conditionedProbabilityPotentials, conditionedUtilityPotentials);
 	}
-	
+
 	protected void addResultsOfChildEvaluation(DANEvaluation auxEval) {
 		try {
 			childrenProbability.add(auxEval.getProbability());
 			childrenUtility.add(auxEval.getUtility());
 		} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
 			e.printStackTrace();
-		}					
+		}
 	}
-	
+
 	public static boolean hasIncorrectProbability(TablePotential pot) {
 		boolean isCorrect = true;
 		if (pot != null) {
@@ -251,13 +224,13 @@ public abstract class DANEvaluation extends Evaluation {
 		}
 		return !isCorrect;
 	}
-	
-	public static boolean containsValue(TablePotential pot,double v) {
+
+	public static boolean containsValue(TablePotential pot, double v) {
 		boolean containsValue = false;
 		if (pot != null) {
 			double[] values = pot.values;
 			for (int i = 0; i < values.length && !containsValue; i++) {
-				containsValue = values[i]==v;
+				containsValue = values[i] == v;
 			}
 		}
 		return containsValue;

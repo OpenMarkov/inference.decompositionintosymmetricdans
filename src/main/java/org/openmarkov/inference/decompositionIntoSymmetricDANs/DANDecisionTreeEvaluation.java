@@ -10,16 +10,19 @@ import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.State;
 import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.potential.StrategyTree;
 import org.openmarkov.core.model.network.potential.TablePotential;
 
 public class DANDecisionTreeEvaluation extends DANEvaluation {
 	private DecisionTreeNode decisionTree;
+	private ProbNet probNet;
 
 	public DecisionTreeNode getDecisionTree() {
 		return decisionTree;
@@ -169,5 +172,19 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 	
 	private double getOnlyValuePotential(TablePotential potential){
 		return potential.getFirstValue();
+	}
+
+
+	@Override public StrategyTree getOptimalStrategyTree()
+			throws UnexpectedInferenceException, IncompatibleEvidenceException, NotEvaluableNetworkException {
+		return null;
+	}
+
+	@Override public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
+
+	}
+
+	@Override public void setConditioningVariables(List<Variable> conditioningVariables) {
+
 	}
 }
