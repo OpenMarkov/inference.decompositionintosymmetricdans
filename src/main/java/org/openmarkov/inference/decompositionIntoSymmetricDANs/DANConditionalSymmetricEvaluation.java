@@ -11,18 +11,18 @@ import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.inference.variableElimination.tasks.VEResolution;
+import org.openmarkov.inference.variableElimination.tasks.VEEvaluation;
 
 public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 		
 	public DANConditionalSymmetricEvaluation(ProbNet dan, List<Variable> conditioningVariables, EvidenceCase evidenceCase) throws NotEvaluableNetworkException{
 		super(dan);
-		VEResolution ver = null;
+		VEEvaluation ver = null;
 		TablePotential probability = null;
 		TablePotential utility = null;
 		boolean callInference = true;
 		try {
-			ver = new VEResolution(dan,DANOperations.translateEvidenceTo(dan,evidenceCase),conditioningVariables);
+			ver = new VEEvaluation(dan,DANOperations.translateEvidenceTo(dan,evidenceCase),conditioningVariables);
 		} catch (NotEvaluableNetworkException 
 				| UnexpectedInferenceException e) {
 			e.printStackTrace();

@@ -12,7 +12,7 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
-import org.openmarkov.core.inference.tasks.Resolution;
+import org.openmarkov.core.inference.tasks.Evaluation;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
@@ -23,7 +23,7 @@ import org.openmarkov.core.model.network.type.NetworkType;
 import org.openmarkov.inference.variableElimination.ChanceVariableElimination;
 import org.openmarkov.inference.variableElimination.DecisionVariableElimination;
 
-public abstract class DANEvaluation extends Resolution {
+public abstract class DANEvaluation extends Evaluation {
 	
 	/**
 	 * These two attributes are the result of the evaluation
