@@ -4,12 +4,10 @@ import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
-import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.model.network.*;
 import org.openmarkov.core.model.network.potential.StrategyTree;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
@@ -76,8 +74,7 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 
 		for (Variable auxSymVariable : symmetricObservedVariables) {
 			try {
-				eliminateChanceVariable(dan,auxSymVariable, Arrays.asList(this.getProbability()),
-						Arrays.asList(this.getUtility()));
+				eliminateChanceVariable(dan,auxSymVariable, this.getProbability(),this.getUtility());
 			} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
 				e.printStackTrace();
 			}

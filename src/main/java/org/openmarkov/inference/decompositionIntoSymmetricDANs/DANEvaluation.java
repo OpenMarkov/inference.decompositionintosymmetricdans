@@ -2,24 +2,18 @@ package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 
 import org.openmarkov.core.exception.CostEffectivenessException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
-import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
-import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.tasks.Evaluation;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.constraint.PNConstraint;
-import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.core.model.network.type.NetworkType;
 import org.openmarkov.inference.variableElimination.ChanceVariableElimination;
 import org.openmarkov.inference.variableElimination.DecisionVariableElimination;
 
@@ -134,11 +128,11 @@ public abstract class DANEvaluation implements Evaluation {
 	 *                              utility potential that are stored in the attributes
 	 *                              "probability" and "utility" respectively.
 	 */
-	protected void eliminateChanceVariable(ProbNet dan, Variable x, List<TablePotential> probabilityPotentials,
-			List<TablePotential> utilityPotentials) {
+	protected void eliminateChanceVariable(ProbNet dan, Variable x, TablePotential probabilityPotential,
+			TablePotential utilityPotential) {
 		ChanceVariableElimination elimination = null;
 		try {
-			elimination = new ChanceVariableElimination(x, probabilityPotentials, utilityPotentials);
+			elimination = new ChanceVariableElimination(x, Arrays.asList(probabilityPotential), Arrays.asList(utilityPotential));
 		} catch (CostEffectivenessException e) {
 			e.printStackTrace();
 		}
@@ -147,12 +141,12 @@ public abstract class DANEvaluation implements Evaluation {
 	}
 
 	protected void maximizeAndSetUtility(ProbNet dan, Variable rootDecision, TablePotential probability,
-			List<TablePotential> conditionedUtilityPotentials) {
+			TablePotential conditionedUtilityPotential) {
 
 		DecisionVariableElimination elimination = null;
 		try {
 			elimination = new DecisionVariableElimination(rootDecision, Arrays.asList(probability),
-					conditionedUtilityPotentials);
+					Arrays.asList(conditionedUtilityPotential));
 		} catch (PotentialOperationException e) {
 			e.printStackTrace();
 		}
@@ -176,13 +170,13 @@ public abstract class DANEvaluation implements Evaluation {
 	protected void conditionMaximizeAndSetProbabilityAndUtility(ProbNet dan, Variable d) {
 		// We take the probability of any of the children, as it should be equal
 		setProbability(childrenProbability.get(0));
-		List<TablePotential> conditionedUtilityPotentials = null;
+		TablePotential conditionedUtilityPotential = null;
 		try {
-			conditionedUtilityPotentials = DANOperations.conditionPotentials(childrenUtility, d);
-		} catch (NonProjectablePotentialException | WrongCriterionException e) {
+			conditionedUtilityPotential = DiscretePotentialOperations.merge(d,childrenUtility);
+		} catch (PotentialOperationException e) {
 			e.printStackTrace();
 		}
-		maximizeAndSetUtility(dan, d, childrenProbability.get(0), conditionedUtilityPotentials);
+		maximizeAndSetUtility(dan, d, childrenProbability.get(0), conditionedUtilityPotential);
 	}
 
 	/**
@@ -193,15 +187,15 @@ public abstract class DANEvaluation implements Evaluation {
 	 *          Third, it stores the resulting probability and utility potentials in the corresponding attributes.
 	 */
 	protected void conditionEliminateChanceAndSetProbabilityAndUtility(ProbNet dan, Variable x) {
-		List<TablePotential> conditionedProbabilityPotentials = null;
-		List<TablePotential> conditionedUtilityPotentials = null;
+		TablePotential conditionedProbabilityPotential = null;
+		TablePotential conditionedUtilityPotential = null;
 		try {
-			conditionedProbabilityPotentials = DANOperations.conditionPotentials(childrenProbability, x);
-			conditionedUtilityPotentials = DANOperations.conditionPotentials(childrenUtility, x);
-		} catch (NonProjectablePotentialException | WrongCriterionException e1) {
+			conditionedProbabilityPotential = DiscretePotentialOperations.merge(x,childrenProbability);
+			conditionedUtilityPotential = DiscretePotentialOperations.merge(x,childrenUtility);
+		} catch (PotentialOperationException e1) {
 			e1.printStackTrace();
-		}
-		eliminateChanceVariable(dan, x, conditionedProbabilityPotentials, conditionedUtilityPotentials);
+		} 
+		eliminateChanceVariable(dan, x, conditionedProbabilityPotential, conditionedUtilityPotential);
 	}
 
 	protected void addResultsOfChildEvaluation(DANEvaluation auxEval) {

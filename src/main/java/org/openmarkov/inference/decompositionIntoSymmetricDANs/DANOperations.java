@@ -1,9 +1,7 @@
 package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
 import org.openmarkov.core.exception.*;
-import org.openmarkov.core.inference.InferenceOptions;
 import org.openmarkov.core.model.graph.Link;
-import org.openmarkov.core.model.network.Criterion;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Finding;
 import org.openmarkov.core.model.network.Node;
@@ -480,39 +478,6 @@ public class DANOperations {
 		newEvi.addFinding(new Finding(x, state));
 		return newEvi;
 	}
-	
-	/**
-	 * @param potentialsList List of potentials, with the i-th element corresponding to the i-th state of variable 'x'
-	 * @param x Variable
-	 * @return a list of potentials, build from 'potentialsList', conditioned on variable 'x', considering that the i-th 
-	 * element in 'potentialsList' corresponds to the i-th state of variable 'x' 
-	 * @throws NonProjectablePotentialException
-	 * @throws WrongCriterionException
-	 */
-	static List<TablePotential> conditionPotentials(List<TablePotential> potentialsList, Variable x) throws NonProjectablePotentialException,
-			WrongCriterionException {
-		List<TablePotential> potentials = new ArrayList<>();
-		potentials.addAll(potentialsList);
-		List<Variable> newVars = new ArrayList<>();
-		newVars.add(x);
-		for (TablePotential pot : potentials) {
-			newVars = DANOperations.join(newVars, pot.getVariables());
-		}
-		TablePotential firstPotential = potentialsList.get(0);
-		TreeADDPotential newPot = new TreeADDPotential(newVars, x, firstPotential.getPotentialRole());
-		newPot.setCriterion(firstPotential.getCriterion());
-		newPot.setRootVariable(x);
-		List<TreeADDBranch> branches = new ArrayList<>();
-		State[] xStates = x.getStates();
-		for (int i = 0; i < xStates.length; i++) {
-			branches.add(new TreeADDBranch(Arrays.asList(xStates[i]), x, potentials.get(i), newVars));
-		}
-		newPot.setBranches(branches);
-		List<TablePotential> projectedPots = newPot.tableProject(null, null);		
-
-		return projectedPots;
-	}
-	
 	
 	
 	public static TablePotential sumUtilityPotentials(ProbNet dan,List<TablePotential> potentials) {
