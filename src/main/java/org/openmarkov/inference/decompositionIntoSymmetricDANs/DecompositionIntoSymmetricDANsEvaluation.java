@@ -27,6 +27,7 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 			throws NotEvaluableNetworkException {
 		this(probNet, null, evidence);
 	}
+	
 
 
 	public DecompositionIntoSymmetricDANsEvaluation(ProbNet dan, List<Variable> conditioningVariablesList,
@@ -42,8 +43,7 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 		List<Variable> newConditioningVariablesList = DANOperations.join(conditioningVariablesList,
 				symmetricObservedVariables);
 		if (DANOperations.isSymmetric(dan, evidenceCase)) {//The DAN is symmetric		
-			DANConditionalSymmetricEvaluation evaluation = new DANConditionalSymmetricEvaluation(dan,
-					newConditioningVariablesList, evidenceCase);
+			DANConditionalSymmetricEvaluation evaluation = new DANConditionalSymmetricEvaluation(dan,newConditioningVariablesList, evidenceCase);
 			setProbabilityAndUtilityFromEvaluation(evaluation);			
 		} else {// The DAN is asymmetric
 			if (!asymmetricObservedVariables.isEmpty()) { // If O_A is not empty, then some always-observed variable introduces asymmetries
@@ -84,10 +84,12 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 				eliminateChanceVariable(dan,auxSymVariable, this.getProbability(),this.getUtility());
 			} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
 				e.printStackTrace();
-			}
+			}			
 		}
 	}
 	
+	
+
 	/**
 	 * @param dan
 	 *            ProbNet corresponding to a Decision Analysis Network (DAN)

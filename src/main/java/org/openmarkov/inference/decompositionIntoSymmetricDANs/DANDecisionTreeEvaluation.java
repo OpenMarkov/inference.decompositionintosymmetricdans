@@ -118,8 +118,10 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 			decisionTree.setScenarioProbability(getOnlyValuePotential(this.getProbability()));
 			decisionTree.setUtility(getOnlyValuePotential(this.getUtility()));
 		} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
+			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
+		
 	}
 
 	/**
@@ -170,7 +172,7 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 		try {
 			treeBranch.setScenarioProbability(getOnlyValuePotential(auxEval.getProbability()));
 			treeBranch.setUtility(getOnlyValuePotential(auxEval.getUtility()));
-		} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
+		} catch (IncompatibleEvidenceException | UnexpectedInferenceException | NotEvaluableNetworkException e) {
 			e.printStackTrace();
 		}
 	}

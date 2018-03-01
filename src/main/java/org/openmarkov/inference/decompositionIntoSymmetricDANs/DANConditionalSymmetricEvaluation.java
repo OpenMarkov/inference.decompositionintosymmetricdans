@@ -30,6 +30,7 @@ public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 		TablePotential utility = null;
 		boolean callInference = true;
 		try {
+			
 			ver = new VEEvaluation(dan);
 			ver.setPreResolutionEvidence(DANOperations.translateEvidenceTo(dan,evidenceCase));
 			ver.setConditioningVariables(conditioningVariables);
@@ -37,7 +38,7 @@ public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 				| UnexpectedInferenceException e) {
 			e.printStackTrace();
 		} catch (IncompatibleEvidenceException e) {
-			probability = DiscretePotentialOperations.createOneValuePotential(PotentialRole.CONDITIONAL_PROBABILITY,0.0);
+			probability = DiscretePotentialOperations.createZeroProbabilityPotential();
 			utility = DiscretePotentialOperations.createZeroUtilityPotential(dan);
 			callInference = false;
 		} catch (Exception e) {
@@ -56,6 +57,8 @@ public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 		setUtility(utility); 	
     }
 
+
+
 	@Override public StrategyTree getOptimalStrategyTree()
 			throws UnexpectedInferenceException, IncompatibleEvidenceException, NotEvaluableNetworkException {
 		return null;
@@ -68,4 +71,8 @@ public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 	@Override public void setConditioningVariables(List<Variable> conditioningVariables) {
 
 	}
+
+
+
+	
 }
