@@ -23,11 +23,6 @@ import java.util.List;
 
 public class CEADecompositionIntoSymmetricDANsEvaluation extends CEADANEvaluation implements CEAnalysis {
 
-	@Override public void setDecisionVariable(Variable decisionVariable) {
-		// TODO Auto-generated method stub
-
-	}
-
 	public CEADecompositionIntoSymmetricDANsEvaluation(ProbNet probNet, EvidenceCase evidence)
 			throws NotEvaluableNetworkException {
 		this(probNet, null, evidence);
@@ -45,7 +40,7 @@ public class CEADecompositionIntoSymmetricDANsEvaluation extends CEADANEvaluatio
 		symmetricObservedVariables.removeAll(asymmetricObservedVariables);
 		List<Variable> newConditioningVariablesList = DANOperations
 				.join(conditioningVariablesList, symmetricObservedVariables);
-		if (DANOperations.isSymmetric(dan, evidenceCase)) {//The DAN is symmetric		
+		if (DANOperations.isSymmetric(dan, evidenceCase)) {//The DAN is symmetric
 			CEADANConditionalSymmetricEvaluation evaluation = new CEADANConditionalSymmetricEvaluation(dan,
 					newConditioningVariablesList, evidenceCase);
 			setProbabilityAndUtilityFromEvaluation(evaluation);
@@ -99,6 +94,15 @@ public class CEADecompositionIntoSymmetricDANsEvaluation extends CEADANEvaluatio
 		this(network, null, null);
 	}
 
+	public static boolean isEmpty(List<Variable> list) {
+		return ((list == null) || (list.size() == 0));
+	}
+
+	@Override public void setDecisionVariable(Variable decisionVariable) {
+		// TODO Auto-generated method stub
+
+	}
+
 	/**
 	 * @param dan                   ProbNet corresponding to a Decision Analysis Network (DAN)
 	 * @param conditioningVariables
@@ -116,10 +120,6 @@ public class CEADecompositionIntoSymmetricDANsEvaluation extends CEADANEvaluatio
 			e.printStackTrace();
 		}
 		addResultsOfChildEvaluation(auxEval);
-	}
-
-	public static boolean isEmpty(List<Variable> list) {
-		return ((list == null) || (list.size() == 0));
 	}
 
 	@Override public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {

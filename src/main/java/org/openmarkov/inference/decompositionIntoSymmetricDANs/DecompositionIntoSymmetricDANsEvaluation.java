@@ -94,6 +94,10 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 		}
 	}
 
+	public static boolean isEmpty(List<Variable> list) {
+		return ((list == null) || (list.size() == 0));
+	}
+
 	/**
 	 * @param dan                   ProbNet corresponding to a Decision Analysis Network (DAN)
 	 * @param conditioningVariables
@@ -112,10 +116,6 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 		}
 		addResultsOfChildEvaluation(auxEval);
 
-	}
-
-	public static boolean isEmpty(List<Variable> list) {
-		return ((list == null) || (list.size() == 0));
 	}
 
 	@Override public StrategyTree getOptimalStrategyTree()

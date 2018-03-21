@@ -30,10 +30,6 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 	private DecisionTreeNode decisionTree;
 	private ProbNet probNet;
 
-	public DecisionTreeNode getDecisionTree() {
-		return decisionTree;
-	}
-
 	public DANDecisionTreeEvaluation(ProbNet probNet) throws NotEvaluableNetworkException {
 		this(probNet, null, Integer.MAX_VALUE);
 	}
@@ -124,6 +120,10 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 			e.printStackTrace();
 		}
 
+	}
+
+	public DecisionTreeNode getDecisionTree() {
+		return decisionTree;
 	}
 
 	/**

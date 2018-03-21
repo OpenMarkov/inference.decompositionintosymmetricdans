@@ -20,13 +20,27 @@ public abstract class DANEvaluation extends DANInferenceProcess implements Evalu
 		super(network);
 	}
 
-	public TablePotential getProbability()
-			throws IncompatibleEvidenceException, UnexpectedInferenceException, NotEvaluableNetworkException {
-		return probability;
+	public static boolean hasIncorrectProbability(TablePotential pot) {
+		boolean isCorrect = true;
+		if (pot != null) {
+			double[] values = pot.values;
+			for (int i = 0; i < values.length && isCorrect; i++) {
+				double value = values[i];
+				isCorrect = value >= 0.0 && value <= 1.0;
+			}
+		}
+		return !isCorrect;
 	}
 
-	public TablePotential getUtility() {
-		return utility;
+	public static boolean containsValue(TablePotential pot, double v) {
+		boolean containsValue = false;
+		if (pot != null) {
+			double[] values = pot.values;
+			for (int i = 0; i < values.length && !containsValue; i++) {
+				containsValue = values[i] == v;
+			}
+		}
+		return containsValue;
 	}
 
 
@@ -76,26 +90,12 @@ public abstract class DANEvaluation extends DANInferenceProcess implements Evalu
 		setUtility(newUtility);
 	}*/
 
-	public static boolean hasIncorrectProbability(TablePotential pot) {
-		boolean isCorrect = true;
-		if (pot != null) {
-			double[] values = pot.values;
-			for (int i = 0; i < values.length && isCorrect; i++) {
-				double value = values[i];
-				isCorrect = value >= 0.0 && value <= 1.0;
-			}
-		}
-		return !isCorrect;
+	public TablePotential getProbability()
+			throws IncompatibleEvidenceException, UnexpectedInferenceException, NotEvaluableNetworkException {
+		return probability;
 	}
 
-	public static boolean containsValue(TablePotential pot, double v) {
-		boolean containsValue = false;
-		if (pot != null) {
-			double[] values = pot.values;
-			for (int i = 0; i < values.length && !containsValue; i++) {
-				containsValue = values[i] == v;
-			}
-		}
-		return containsValue;
+	public TablePotential getUtility() {
+		return utility;
 	}
 }
