@@ -13,25 +13,22 @@ import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.inference.tasks.Evaluation;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.potential.TablePotential;
-public abstract class DANEvaluation extends DANInferenceProcess implements Evaluation {
-	
 
+public abstract class DANEvaluation extends DANInferenceProcess implements Evaluation {
 
 	public DANEvaluation(ProbNet network) throws NotEvaluableNetworkException {
-		super(network);	
+		super(network);
 	}
 
-	
-	public TablePotential getProbability() throws IncompatibleEvidenceException, UnexpectedInferenceException,
-			NotEvaluableNetworkException {
+	public TablePotential getProbability()
+			throws IncompatibleEvidenceException, UnexpectedInferenceException, NotEvaluableNetworkException {
 		return probability;
 	}
-
 
 	public TablePotential getUtility() {
 		return utility;
 	}
-	
+
 
 	/*
 	 * @param x
@@ -78,13 +75,6 @@ public abstract class DANEvaluation extends DANInferenceProcess implements Evalu
 		}
 		setUtility(newUtility);
 	}*/
-
-
-
-	
-
-
-	
 
 	public static boolean hasIncorrectProbability(TablePotential pot) {
 		boolean isCorrect = true;

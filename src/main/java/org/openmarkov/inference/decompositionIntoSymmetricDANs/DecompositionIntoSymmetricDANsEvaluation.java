@@ -11,7 +11,11 @@ import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
-import org.openmarkov.core.model.network.*;
+import org.openmarkov.core.model.network.EvidenceCase;
+import org.openmarkov.core.model.network.Node;
+import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.core.model.network.State;
+import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.StrategyTree;
 
 import java.util.ArrayList;
@@ -27,32 +31,32 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 			throws NotEvaluableNetworkException {
 		this(probNet, null, evidence);
 	}
-	
-
 
 	public DecompositionIntoSymmetricDANsEvaluation(ProbNet dan, List<Variable> conditioningVariablesList,
 			EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
 		super(dan);
-		List<Variable> alwaysObservedVariables = DANOperations.getAlwaysObservedVariables(dan,
-				conditioningVariablesList, evidenceCase);
+		List<Variable> alwaysObservedVariables = DANOperations
+				.getAlwaysObservedVariables(dan, conditioningVariablesList, evidenceCase);
 
 		List<Variable> asymmetricObservedVariables = DANOperations.getAsymmetricObservableVariables(dan);
 		List<Variable> symmetricObservedVariables = new ArrayList<>();
 		symmetricObservedVariables.addAll(alwaysObservedVariables);
 		symmetricObservedVariables.removeAll(asymmetricObservedVariables);
-		List<Variable> newConditioningVariablesList = DANOperations.join(conditioningVariablesList,
-				symmetricObservedVariables);
+		List<Variable> newConditioningVariablesList = DANOperations
+				.join(conditioningVariablesList, symmetricObservedVariables);
 		if (DANOperations.isSymmetric(dan, evidenceCase)) {//The DAN is symmetric		
-			DANConditionalSymmetricEvaluation evaluation = new DANConditionalSymmetricEvaluation(dan,newConditioningVariablesList, evidenceCase);
-			setProbabilityAndUtilityFromEvaluation(evaluation);			
+			DANConditionalSymmetricEvaluation evaluation = new DANConditionalSymmetricEvaluation(dan,
+					newConditioningVariablesList, evidenceCase);
+			setProbabilityAndUtilityFromEvaluation(evaluation);
 		} else {// The DAN is asymmetric
-			if (!asymmetricObservedVariables.isEmpty()) { // If O_A is not empty, then some always-observed variable introduces asymmetries
+			if (!asymmetricObservedVariables
+					.isEmpty()) { // If O_A is not empty, then some always-observed variable introduces asymmetries
 				Variable x = DANOperations.selectVariableWithoutAncestorsInVariables(asymmetricObservedVariables, dan);
 				for (State state : x.getStates()) {
 					ProbNet dan_x = DANOperations.instantiate(dan, x, state);
 					try {
 						childEvaluationDecompositionIntoSymmetricDANs(dan_x, newConditioningVariablesList,
-										DANOperations.extendEvidenceCase(evidenceCase, x, state));
+								DANOperations.extendEvidenceCase(evidenceCase, x, state));
 					} catch (InvalidStateException | IncompatibleEvidenceException e) {
 						e.printStackTrace();
 					}
@@ -65,14 +69,16 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 					rootDecision = nextDecisions.get(0).getVariable();
 					for (State state : rootDecision.getStates()) {
 						ProbNet dan_x = DANOperations.instantiate(dan, rootDecision, state);
-						childEvaluationDecompositionIntoSymmetricDANs(dan_x, newConditioningVariablesList,evidenceCase);
+						childEvaluationDecompositionIntoSymmetricDANs(dan_x, newConditioningVariablesList,
+								evidenceCase);
 					}
 				} else {// Several decisions can be made first
 					// Prioritize each decision
 					rootDecision = DANOperations.createDummyVariableOfOrder(nextDecisions);
 					for (Node decision : nextDecisions) {
 						ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision);
-						childEvaluationDecompositionIntoSymmetricDANs(prioritizedDAN,newConditioningVariablesList, evidenceCase);
+						childEvaluationDecompositionIntoSymmetricDANs(prioritizedDAN, newConditioningVariablesList,
+								evidenceCase);
 					}
 				}
 				conditionMaximizeAndSetProbabilityAndUtility(dan, rootDecision);
@@ -81,39 +87,32 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 
 		for (Variable auxSymVariable : symmetricObservedVariables) {
 			try {
-				eliminateChanceVariable(dan,auxSymVariable, this.getProbability(),this.getUtility());
+				eliminateChanceVariable(dan, auxSymVariable, this.getProbability(), this.getUtility());
 			} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
 				e.printStackTrace();
-			}			
+			}
 		}
 	}
-	
-	
 
 	/**
-	 * @param dan
-	 *            ProbNet corresponding to a Decision Analysis Network (DAN)
+	 * @param dan                   ProbNet corresponding to a Decision Analysis Network (DAN)
 	 * @param conditioningVariables
-	 * @param evidenceCase
-	 *            This method (1) executes a recursive (child) evaluation with
-	 *            parameters 'dan', 'conditioningVariables', and 'evidenceCase',
-	 *            (2) adds the results of the child evaluation to the attributes
-	 *            of this object 'childrenProbability' and 'childrenUtility'
+	 * @param evidenceCase          This method (1) executes a recursive (child) evaluation with
+	 *                              parameters 'dan', 'conditioningVariables', and 'evidenceCase',
+	 *                              (2) adds the results of the child evaluation to the attributes
+	 *                              of this object 'childrenProbability' and 'childrenUtility'
 	 */
 	private void childEvaluationDecompositionIntoSymmetricDANs(ProbNet dan, List<Variable> conditioningVariables,
 			EvidenceCase evidenceCase) {
-		DecompositionIntoSymmetricDANsEvaluation auxEval=null;
+		DecompositionIntoSymmetricDANsEvaluation auxEval = null;
 		try {
-			auxEval = new DecompositionIntoSymmetricDANsEvaluation(dan, conditioningVariables,
-					evidenceCase);
+			auxEval = new DecompositionIntoSymmetricDANsEvaluation(dan, conditioningVariables, evidenceCase);
 		} catch (NotEvaluableNetworkException e) {
 			e.printStackTrace();
 		}
 		addResultsOfChildEvaluation(auxEval);
-		
-	}
 
-	
+	}
 
 	public static boolean isEmpty(List<Variable> list) {
 		return ((list == null) || (list.size() == 0));

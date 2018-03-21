@@ -7,14 +7,8 @@
 
 package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
 import org.openmarkov.core.exception.CostEffectivenessException;
-import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.PotentialOperationException;
-import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -22,8 +16,12 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
 import org.openmarkov.inference.variableElimination.ChanceVariableElimination;
 import org.openmarkov.inference.variableElimination.DecisionVariableElimination;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 public abstract class DANInferenceProcess {
-	
+
 	/**
 	 * These two attributes are the result of the evaluation
 	 */
@@ -37,23 +35,20 @@ public abstract class DANInferenceProcess {
 		return utility;
 	}*/
 
-
-
-
 	protected ProbNet probNet;
-	
+
 	protected TablePotential utility;
-	
+
 	/**
 	 * These two attributes are used for storing the results of evaluating the children in a decomposition scheme
 	 * The i-th element of each list corresponds to the result of the evaluation of the i-th child
 	 */
 	protected List<TablePotential> childrenProbability;
 	protected List<TablePotential> childrenUtility;
-	
+
 	public DANInferenceProcess(ProbNet network) {
 		this.probNet = network.copy();
-		childrenProbability = new ArrayList<>();		
+		childrenProbability = new ArrayList<>();
 		childrenUtility = new ArrayList<>();
 	}
 
@@ -63,19 +58,18 @@ public abstract class DANInferenceProcess {
 		}
 		this.probability = probability;
 	}
-	
-	
+
 	protected void setUtility(TablePotential util) {
 		if (util.getCriterion() == null) {
 			util.setCriterion(this.probNet.getDecisionCriteria().get(0));
 		}
 		this.utility = util;
 	}
-	
+
 	protected void addProbabilityChildEvaluation(TablePotential prob) {
-		
+
 	}
-	
+
 	/**
 	 * @param x Variable
 	 *          This method...:
@@ -87,29 +81,30 @@ public abstract class DANInferenceProcess {
 		TablePotential conditionedProbabilityPotential = null;
 		TablePotential conditionedUtilityPotential = null;
 		try {
-			conditionedProbabilityPotential = DiscretePotentialOperations.merge(x,childrenProbability);
-			conditionedUtilityPotential = DiscretePotentialOperations.merge(x,childrenUtility);
+			conditionedProbabilityPotential = DiscretePotentialOperations.merge(x, childrenProbability);
+			conditionedUtilityPotential = DiscretePotentialOperations.merge(x, childrenUtility);
 		} catch (PotentialOperationException e1) {
 			e1.printStackTrace();
-		} 
+		}
 		eliminateChanceVariable(dan, x, conditionedProbabilityPotential, conditionedUtilityPotential);
 	}
-	
+
 	/**
-	 * @param dan Network
+	 * @param dan                  Network
 	 * @param x
 	 * @param probabilityPotential
 	 * @param utilityPotential     It eliminates the variable 'x' from the sets of 'probability'
-	 *                              and 'utility' potentials (as in a variable-elimination
-	 *                              scheme). The result of the method are a probability and
-	 *                              utility potential that are stored in the attributes
-	 *                              "probability" and "utility" respectively.
+	 *                             and 'utility' potentials (as in a variable-elimination
+	 *                             scheme). The result of the method are a probability and
+	 *                             utility potential that are stored in the attributes
+	 *                             "probability" and "utility" respectively.
 	 */
 	protected void eliminateChanceVariable(ProbNet dan, Variable x, TablePotential probabilityPotential,
 			TablePotential utilityPotential) {
 		ChanceVariableElimination elimination = null;
 		try {
-			elimination = new ChanceVariableElimination(x, Arrays.asList(probabilityPotential), Arrays.asList(utilityPotential));
+			elimination = new ChanceVariableElimination(x, Arrays.asList(probabilityPotential),
+					Arrays.asList(utilityPotential));
 		} catch (CostEffectivenessException e) {
 			e.printStackTrace();
 		}
@@ -117,9 +112,6 @@ public abstract class DANInferenceProcess {
 		setUtility(DiscretePotentialOperations.sum(elimination.getUtilityPotentials()));
 	}
 
-	
-	
-	
 	protected void maximizeAndSetUtility(ProbNet dan, Variable rootDecision, TablePotential probability,
 			TablePotential conditionedUtilityPotential) {
 
@@ -138,7 +130,7 @@ public abstract class DANInferenceProcess {
 		setProbability(elimination.getProjectedProbability());
 		setUtility(newUtilityPotential);
 	}
-	
+
 	/**
 	 * @param dan
 	 * @param d   First, it conditions on 'd' the sets 'probabilityPotentials'
@@ -152,22 +144,19 @@ public abstract class DANInferenceProcess {
 		setProbability(childrenProbability.get(0));
 		TablePotential conditionedUtilityPotential = null;
 		try {
-			conditionedUtilityPotential = DiscretePotentialOperations.merge(d,childrenUtility);
+			conditionedUtilityPotential = DiscretePotentialOperations.merge(d, childrenUtility);
 		} catch (PotentialOperationException e) {
 			e.printStackTrace();
 		}
 		maximizeAndSetUtility(dan, d, childrenProbability.get(0), conditionedUtilityPotential);
 	}
-	
-	
-
 
 	protected void addResultsOfChildEvaluation(DANInferenceProcess auxEval) {
-		
+
 		childrenProbability.add(auxEval.getDANInferenceProcessProbability());
 		childrenUtility.add(auxEval.getDANInferenceProcessUtility());
 	}
-	
+
 	private TablePotential getDANInferenceProcessProbability() {
 		return probability;
 	}
@@ -181,6 +170,5 @@ public abstract class DANInferenceProcess {
 	private TablePotential getDANInferenceProcessUtility() {
 		return utility;
 	}
-
 
 }

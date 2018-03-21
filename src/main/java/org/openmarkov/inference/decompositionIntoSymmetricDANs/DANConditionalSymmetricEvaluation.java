@@ -7,35 +7,34 @@
 
 package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
-import java.util.List;
-
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.StrategyTree;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.variableElimination.tasks.VEEvaluation;
 
+import java.util.List;
+
 public class DANConditionalSymmetricEvaluation extends DANEvaluation {
-		
-	public DANConditionalSymmetricEvaluation(ProbNet dan, List<Variable> conditioningVariables, EvidenceCase evidenceCase) throws NotEvaluableNetworkException{
+
+	public DANConditionalSymmetricEvaluation(ProbNet dan, List<Variable> conditioningVariables,
+			EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
 		super(dan);
 		VEEvaluation ver = null;
 		TablePotential probability = null;
 		TablePotential utility = null;
 		boolean callInference = true;
 		try {
-			
+
 			ver = new VEEvaluation(dan);
-			ver.setPreResolutionEvidence(DANOperations.translateEvidenceTo(dan,evidenceCase));
+			ver.setPreResolutionEvidence(DANOperations.translateEvidenceTo(dan, evidenceCase));
 			ver.setConditioningVariables(conditioningVariables);
-		} catch (NotEvaluableNetworkException 
-				| UnexpectedInferenceException e) {
+		} catch (NotEvaluableNetworkException | UnexpectedInferenceException e) {
 			e.printStackTrace();
 		} catch (IncompatibleEvidenceException e) {
 			probability = DiscretePotentialOperations.createZeroProbabilityPotential();
@@ -44,8 +43,8 @@ public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
-		
-		if (callInference){
+
+		if (callInference) {
 			try {
 				probability = ver.getProbability();
 				utility = ver.getUtility();
@@ -54,10 +53,8 @@ public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 			}
 		}
 		setProbability(probability);
-		setUtility(utility); 	
-    }
-
-
+		setUtility(utility);
+	}
 
 	@Override public StrategyTree getOptimalStrategyTree()
 			throws UnexpectedInferenceException, IncompatibleEvidenceException, NotEvaluableNetworkException {
@@ -72,7 +69,4 @@ public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 
 	}
 
-
-
-	
 }

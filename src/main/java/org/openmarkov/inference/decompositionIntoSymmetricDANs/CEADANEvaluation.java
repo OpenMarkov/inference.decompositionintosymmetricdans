@@ -7,8 +7,6 @@
 
 package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
-import java.util.List;
-
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
@@ -20,47 +18,42 @@ import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.GTablePotential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 
+import java.util.List;
+
 public class CEADANEvaluation extends DANInferenceProcess implements CEAnalysis {
-	
+
 	public CEADANEvaluation(ProbNet dan) {
 		super(dan);
 	}
 
-	@Override
-	public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
+	@Override public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
 		// TODO Auto-generated method stub
-		
+
 	}
 
-	@Override
-	public void setConditioningVariables(List<Variable> conditioningVariables) {
+	@Override public void setConditioningVariables(List<Variable> conditioningVariables) {
 		// TODO Auto-generated method stub
-		
+
 	}
 
-
-	@Override
-	public void setDecisionVariable(Variable decisionVariable) {
+	@Override public void setDecisionVariable(Variable decisionVariable) {
 		// TODO Auto-generated method stub
-		
+
 	}
 
-	@Override
-	public CEP getCEP()
+	@Override public CEP getCEP()
 			throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
 		return (CEP) getUtility().elementTable.get(0);
 	}
 
-	@Override
-	public GTablePotential getUtility() throws UnexpectedInferenceException, NotEvaluableNetworkException,
-			IncompatibleEvidenceException {
+	@Override public GTablePotential getUtility()
+			throws UnexpectedInferenceException, NotEvaluableNetworkException, IncompatibleEvidenceException {
 		return (GTablePotential) utility;
 	}
 
-	@Override
-	public TablePotential getProbability() throws UnexpectedInferenceException, NotEvaluableNetworkException,
-			IncompatibleEvidenceException {
+	@Override public TablePotential getProbability()
+			throws UnexpectedInferenceException, NotEvaluableNetworkException, IncompatibleEvidenceException {
 		return probability;
-	}	
+	}
 
 }
