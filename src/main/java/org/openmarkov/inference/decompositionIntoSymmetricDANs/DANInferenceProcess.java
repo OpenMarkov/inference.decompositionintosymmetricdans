@@ -96,9 +96,10 @@ public abstract class DANInferenceProcess {
 	}
 	
 	/**
+	 * @param dan Network
 	 * @param x
-	 * @param probabilityPotentials
-	 * @param utilityPotentials     It eliminates the variable 'x' from the sets of 'probability'
+	 * @param probabilityPotential
+	 * @param utilityPotential     It eliminates the variable 'x' from the sets of 'probability'
 	 *                              and 'utility' potentials (as in a variable-elimination
 	 *                              scheme). The result of the method are a probability and
 	 *                              utility potential that are stored in the attributes

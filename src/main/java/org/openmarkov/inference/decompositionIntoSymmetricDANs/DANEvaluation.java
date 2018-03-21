@@ -33,7 +33,7 @@ public abstract class DANEvaluation extends DANInferenceProcess implements Evalu
 	}
 	
 
-	/**
+	/*
 	 * @param x
 	 * @param probabilityPotentials
 	 * @param utilityPotentials
