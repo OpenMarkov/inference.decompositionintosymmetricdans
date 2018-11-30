@@ -12,6 +12,7 @@ import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.WrongCriterionException;
+import org.openmarkov.core.inference.BasicOperations;
 import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Finding;
@@ -29,9 +30,11 @@ import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDBranch;
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDPotential;
+import org.openmarkov.core.model.network.type.DecisionAnalysisNetworkType;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Hashtable;
 import java.util.List;
@@ -525,9 +528,28 @@ public class DANOperations {
 
 	public static List<Variable> getAlwaysObservedVariables(ProbNet dan, List<Variable> conditioningVariablesList,
 			EvidenceCase evidenceCase) {
-		List<Variable> alwaysObservedVariables = DANOperations.getAlwaysObservedVariables(dan);
+		return getVariablesObservedFromTheBegginning(dan,conditioningVariablesList,evidenceCase, true);		
+	}
+	
+	public static List<Variable> getVariablesObservedByFirstDecision(ProbNet id, List<Variable> conditioningVariablesList,
+			EvidenceCase evidenceCase) {
+		return getVariablesObservedFromTheBegginning(id,conditioningVariablesList,evidenceCase, false);		
+	}
+	
+	
+	/**
+	 * @param dan
+	 * @param conditioningVariablesList
+	 * @param evidenceCase
+	 * @param isDAN if true is DAN, otherwise is ID
+	 * @return
+	 */
+	public static List<Variable> getVariablesObservedFromTheBegginning(ProbNet dan, List<Variable> conditioningVariablesList,
+			EvidenceCase evidenceCase,boolean isDAN){
+		List<Variable> variablesObservedFromBeginning = isDAN? DANOperations.getAlwaysObservedVariables(dan):
+			DANOperations.getVariablesObservedByFirstDecision(dan);
 		if (conditioningVariablesList != null) {
-			alwaysObservedVariables.removeAll(conditioningVariablesList);
+			variablesObservedFromBeginning.removeAll(conditioningVariablesList);
 		}
 		if (evidenceCase != null) {
 			for (Variable variable : evidenceCase.getVariables()) {
@@ -538,12 +560,31 @@ public class DANOperations {
 					e.printStackTrace();
 				}
 				if (variableInDAN != null) {
-					alwaysObservedVariables.remove(variableInDAN);
+					variablesObservedFromBeginning.remove(variableInDAN);
 				}
 			}
 		}
-		return alwaysObservedVariables;
+		return variablesObservedFromBeginning;
 	}
+	
+
+	public static List<Variable> getVariablesObservedByFirstDecision(ProbNet dan) {
+		ProbNet idCopy = dan.copy(); // Copy influence diagram
+		Stack<Variable> decisions = BasicOperations.getSequenceOfDecisions(idCopy);		
+		List<Variable> decisionsList = new ArrayList<>(decisions);
+		Collections.reverse(decisionsList);
+		Variable decision = decisionsList.get(0);
+		Node decisionNode = dan.getNode(decision);
+		// Get nodes of the decision parents
+		List<Node> parentDecisionNodes = dan.getParents(decisionNode);
+		List<Variable> observed = new ArrayList<>();
+		for (Node parent : parentDecisionNodes) {
+			observed.add(parent.getVariable());
+		}
+		return observed;		
+	}
+	
+		
 
 	public static List<Variable> getChanceVariablesNotInEvidence(ProbNet dan, EvidenceCase evidenceCase) {
 		List<Variable> variables = DANOperations.getChanceVariables(dan);

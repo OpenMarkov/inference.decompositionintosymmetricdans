@@ -7,11 +7,15 @@
 
 package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
+import java.util.List;
+
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.inference.tasks.Evaluation;
+import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
 
 public abstract class DANEvaluation extends DANInferenceProcess implements Evaluation {
@@ -44,52 +48,6 @@ public abstract class DANEvaluation extends DANInferenceProcess implements Evalu
 	}
 
 
-	/*
-	 * @param x
-	 * @param probabilityPotentials
-	 * @param utilityPotentials
-	 *            It eliminates the variable 'x' from the sets of 'probability'
-	 *            and 'utility' potentials (as in a variable-elimination
-	 *            scheme). The result of the method are a probability and
-	 *            utility potential that are stored in the attributes
-	 *            "probability" and "utility" respectively.
-	 */
-	/*protected void eliminateChanceVariableOld(ProbNet dan,Variable x, List<TablePotential> probabilityPotentials,
-			List<TablePotential> utilityPotentials) {
-		TablePotential probProduct = DiscretePotentialOperations.multiply(probabilityPotentials);
-		Marginalization marginalization = new SumOutVariable(x, Arrays.asList(probProduct));
-		TablePotential marginalizationProbProduct = marginalization.getProbability();
-		TablePotential factorProduct;
-		TablePotential newProbability;
-		boolean isZeroProbability = false;
-		if (marginalizationProbProduct!=null) {
-			newProbability = marginalizationProbProduct;
-			if (!hasZero(newProbability)){
-				factorProduct = DiscretePotentialOperations.divide(probProduct, newProbability);
-			}
-			else{
-				factorProduct = DiscretePotentialOperations.createOneValuePotential(PotentialRole.CONDITIONAL_PROBABILITY, 0.0);
-				isZeroProbability = true;
-			}
-		} else {
-			newProbability = DiscretePotentialOperations.createUnityProbabilityPotential();
-			factorProduct = probProduct;
-		}
-		setProbability(newProbability);
-		TablePotential newUtility;
-		if (!isZeroProbability){
-			List<TablePotential> auxCollPots = new ArrayList<>();
-			auxCollPots.add(factorProduct);
-			auxCollPots.addAll(utilityPotentials);
-			newUtility = (new SumOutVariable(x,auxCollPots)).getUtility();
-			newUtility.setPotentialRole(PotentialRole.UNSPECIFIED);
-		}
-		else{
-			newUtility = DiscretePotentialOperations.createZeroUtilityPotential(dan);
-		}
-		setUtility(newUtility);
-	}*/
-
 	public TablePotential getProbability()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException, NotEvaluableNetworkException {
 		return probability;
@@ -97,5 +55,11 @@ public abstract class DANEvaluation extends DANInferenceProcess implements Evalu
 
 	public TablePotential getUtility() {
 		return utility;
+	}
+	
+	protected List<Variable> getAlwaysObservedVariables(ProbNet dan, List<Variable> conditioningVariablesList,
+			EvidenceCase evidenceCase){
+		return DANOperations.getAlwaysObservedVariables(dan, conditioningVariablesList, evidenceCase);
+		
 	}
 }

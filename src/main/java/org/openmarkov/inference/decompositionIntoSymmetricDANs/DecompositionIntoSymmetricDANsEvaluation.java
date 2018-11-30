@@ -35,8 +35,7 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 	public DecompositionIntoSymmetricDANsEvaluation(ProbNet dan, List<Variable> conditioningVariablesList,
 			EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
 		super(dan);
-		List<Variable> alwaysObservedVariables = DANOperations
-				.getAlwaysObservedVariables(dan, conditioningVariablesList, evidenceCase);
+		List<Variable> alwaysObservedVariables = getAlwaysObservedVariables(dan, conditioningVariablesList, evidenceCase);
 
 		List<Variable> asymmetricObservedVariables = DANOperations.getAsymmetricObservableVariables(dan);
 		List<Variable> symmetricObservedVariables = new ArrayList<>();

@@ -7,8 +7,7 @@
 
 package org.openmarkov.inference.decompositionIntoSymmetricDANs;
 
-import org.openmarkov.core.dt.DANDecisionTreeBranch;
-import org.openmarkov.core.dt.DANDecisionTreeNode;
+import org.openmarkov.core.dt.DecisionTreeBranch;
 import org.openmarkov.core.dt.DecisionTreeBuilder;
 import org.openmarkov.core.dt.DecisionTreeNode;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
@@ -16,6 +15,7 @@ import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.model.network.EvidenceCase;
+import org.openmarkov.core.model.network.Finding;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
@@ -42,6 +42,8 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 			throws NotEvaluableNetworkException {
 		this(dan, evidenceCase, treeDepth, 0);
 	}
+	
+	
 
 	private DANDecisionTreeEvaluation(ProbNet dan, EvidenceCase evidenceCase, int maximumTreeDepth,
 			int currentTreeDepth) throws NotEvaluableNetworkException {
@@ -50,7 +52,7 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 		boolean thereAreDecisions = !dan.getNodes(NodeType.DECISION).isEmpty();
 
 		if (thereAreDecisions) {
-			alwaysObservedVariables = DANOperations.getAlwaysObservedVariables(dan, null, evidenceCase);
+			alwaysObservedVariables = getAlwaysObservedVariables(dan, null, evidenceCase);
 		} else {
 			alwaysObservedVariables = DANOperations.getChanceVariablesNotInEvidence(dan, evidenceCase);
 		}
@@ -65,12 +67,12 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 			setProbabilityAndUtilityFromEvaluation(evaluation);
 			// Create the structure of leaves in the DT with utility nodes
 			Node svNode = DecisionTreeBuilder.getSuperValueNode(dan);
-			decisionTree = new DecisionTreeNode(svNode);
+			decisionTree = createDecisionTreeNode(dan, svNode,evidenceCase);
 		} else {
 			int childTreeDepth = currentTreeDepth + 1;
 			if (!alwaysObservedVariables.isEmpty()) { // If O is not empty
 				Variable x = DANOperations.selectVariableWithoutAncestorsInVariables(alwaysObservedVariables, dan);
-				decisionTree = new DANDecisionTreeNode(x, dan);
+				decisionTree = createDecisionTreeNode(dan, x,evidenceCase);
 				State[] states = x.getStates();
 				for (State state : states) {
 					ProbNet dan_x = DANOperations.instantiate(dan, x, state);
@@ -88,7 +90,7 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 				List<Node> nextDecisions = DANOperations.getNextDecisions(dan);
 				if (nextDecisions.size() == 1) { // If exactly one decision D can be made first
 					rootDecision = nextDecisions.get(0).getVariable();
-					decisionTree = new DANDecisionTreeNode(rootDecision, dan);
+					decisionTree = createDecisionTreeNode(dan, rootDecision,evidenceCase);
 					for (State state : rootDecision.getStates()) {
 						ProbNet dan_x = DANOperations.instantiate(dan, rootDecision, state);
 						childEvaluationDecisionTree(dan_x, evidenceCase, maximumTreeDepth, childTreeDepth, rootDecision,
@@ -97,7 +99,7 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 				} else {// Several decisions can be made first
 					rootDecision = DANOperations.createDummyVariableOfOrder(nextDecisions);
 					Node orderDecisionNode = new Node(probNet, rootDecision, NodeType.DECISION);
-					decisionTree = new DANDecisionTreeNode(orderDecisionNode, dan);
+					decisionTree = createDecisionTreeNode(dan, orderDecisionNode,evidenceCase);
 					// Prioritize each decision
 					for (Node decision : nextDecisions) {
 						ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision);
@@ -120,6 +122,34 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 			e.printStackTrace();
 		}
 
+	}
+
+	private DecisionTreeNode createDecisionTreeNode(ProbNet dan, Variable rootDecision, EvidenceCase evidence) {
+		setDANNameFromEvidence(dan,evidence);
+		return new DecisionTreeNode(rootDecision, dan);
+	}
+
+	private void setDANNameFromEvidence(ProbNet dan, EvidenceCase evidence) {
+		if (evidence != null) {
+			List<Finding> findings = evidence.getFindings();
+			int size = findings.size();
+			if (size > 0) {
+				Finding lastFinding = findings.get(size - 1);
+				Variable variable = lastFinding.getVariable();
+				String oldName = dan.getName();
+				oldName = oldName.substring(0,oldName.length()-5);
+				dan.setName(oldName + "-"+ replaceWhiteSpaces(variable.getName()) + "=" + replaceWhiteSpaces(variable.getStateName(lastFinding.getStateIndex()))+".pgmx");
+			}
+		}
+	}
+
+	private String replaceWhiteSpaces(String name) {
+		return name.replaceAll("\\s","_");
+	}
+
+	private DecisionTreeNode createDecisionTreeNode(ProbNet dan, Node node, EvidenceCase evidence) {
+		setDANNameFromEvidence(dan,evidence);
+		return new DecisionTreeNode(node, dan);
 	}
 
 	public DecisionTreeNode getDecisionTree() {
@@ -165,7 +195,7 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 
 	private void addBranchAndChildToDecisionTree(ProbNet dan, Variable x, State state,
 			DANDecisionTreeEvaluation auxEval) {
-		DANDecisionTreeBranch treeBranch = new DANDecisionTreeBranch(dan, x, state);
+		DecisionTreeBranch treeBranch = new DecisionTreeBranch(dan, x, state);
 		decisionTree.addChild(treeBranch);
 		treeBranch.setChild(auxEval.getDecisionTree());
 		try {
