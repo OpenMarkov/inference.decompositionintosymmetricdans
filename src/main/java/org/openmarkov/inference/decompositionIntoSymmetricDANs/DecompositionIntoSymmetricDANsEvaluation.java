@@ -74,11 +74,8 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 				} else {// Several decisions can be made first
 					// Prioritize each decision
 					rootDecision = DANOperations.createDummyVariableOfOrder(nextDecisions);
-					for (Node decision : nextDecisions) {
-						ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision);
-						childEvaluationDecompositionIntoSymmetricDANs(prioritizedDAN, newConditioningVariablesList,
-								evidenceCase);
-					}
+					nextDecisions.forEach(decision -> prioritizeDANAndChildEvaluationDecompositionIntoSymmetricDANs(dan, evidenceCase,
+								newConditioningVariablesList, decision));
 				}
 				conditionMaximizeAndSetProbabilityAndUtility(dan, rootDecision);
 			}
@@ -91,6 +88,13 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 				e.printStackTrace();
 			}
 		}
+	}
+
+	private void prioritizeDANAndChildEvaluationDecompositionIntoSymmetricDANs(ProbNet dan, EvidenceCase evidenceCase,
+			List<Variable> newConditioningVariablesList, Node decision) {
+		ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision);
+		childEvaluationDecompositionIntoSymmetricDANs(prioritizedDAN, newConditioningVariablesList,
+				evidenceCase);
 	}
 
 	public static boolean isEmpty(List<Variable> list) {

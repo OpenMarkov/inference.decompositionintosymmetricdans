@@ -459,9 +459,7 @@ public class DANOperations {
 			Variable candidate = variables.get(i);
 			Set<Node> ancestors = ProbNetOperations.getNodeAncestors(dan.getNode(candidate));
 			Set<Variable> ancestorsVariables = new HashSet<>();
-			for (Node node : ancestors) {
-				ancestorsVariables.add(node.getVariable());
-			}
+			ancestors.forEach(node -> ancestorsVariables.add(node.getVariable()));
 			for (int j = 0; i < variables.size(); i++) {
 				Variable auxVar = variables.get(j);
 				if (auxVar != candidate) {
@@ -578,9 +576,7 @@ public class DANOperations {
 		// Get nodes of the decision parents
 		List<Node> parentDecisionNodes = dan.getParents(decisionNode);
 		List<Variable> observed = new ArrayList<>();
-		for (Node parent : parentDecisionNodes) {
-			observed.add(parent.getVariable());
-		}
+		parentDecisionNodes.forEach(parent -> observed.add(parent.getVariable()));
 		return observed;		
 	}
 	
