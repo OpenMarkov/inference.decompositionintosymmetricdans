@@ -42,7 +42,10 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 			throws NotEvaluableNetworkException {
 		this(dan, evidenceCase, treeDepth, 0);
 	}
-	
+
+	public DANDecisionTreeEvaluation(ProbNet probNet, EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
+		this(probNet, evidenceCase, Integer.MAX_VALUE);
+	}
 	
 
 	private DANDecisionTreeEvaluation(ProbNet dan, EvidenceCase evidenceCase, int maximumTreeDepth,
