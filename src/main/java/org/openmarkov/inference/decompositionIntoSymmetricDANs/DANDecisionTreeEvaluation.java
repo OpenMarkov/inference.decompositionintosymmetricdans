@@ -213,7 +213,7 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 		return potential.getFirstValue();
 	}
 
-	@Override public StrategyTree getOptimalStrategyTree()
+	public StrategyTree getOptimalStrategyTree()
 			throws UnexpectedInferenceException, IncompatibleEvidenceException, NotEvaluableNetworkException {
 		return null;
 	}
