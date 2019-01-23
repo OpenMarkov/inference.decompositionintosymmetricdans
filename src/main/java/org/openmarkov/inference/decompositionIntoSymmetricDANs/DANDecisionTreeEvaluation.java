@@ -29,31 +29,41 @@ import java.util.List;
 public class DANDecisionTreeEvaluation extends DANEvaluation {
 	private DecisionTreeNode decisionTree;
 	private ProbNet probNet;
-
+	private boolean computeDecisionTreeForGUI;
+	
 	public DANDecisionTreeEvaluation(ProbNet probNet) throws NotEvaluableNetworkException {
-		this(probNet, null, Integer.MAX_VALUE);
+		this(probNet, false);
 	}
 
-	public DANDecisionTreeEvaluation(ProbNet probNet, int treeDepth) throws NotEvaluableNetworkException {
-		this(probNet, null, treeDepth);
+	public DANDecisionTreeEvaluation(ProbNet probNet, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
+		this(probNet, null, Integer.MAX_VALUE, computeDecisionTreeForGUI);
 	}
 
-	public DANDecisionTreeEvaluation(ProbNet dan, EvidenceCase evidenceCase, int treeDepth)
+	public DANDecisionTreeEvaluation(ProbNet probNet, int treeDepth, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
+		this(probNet, null, treeDepth, computeDecisionTreeForGUI);
+	}
+
+	public DANDecisionTreeEvaluation(ProbNet dan, EvidenceCase evidenceCase, int treeDepth, boolean computeDecisionTreeForGUI)
 			throws NotEvaluableNetworkException {
-		this(dan, evidenceCase, treeDepth, 0);
+		this(dan, evidenceCase, treeDepth, 0, computeDecisionTreeForGUI);
 	}
 
 	public DANDecisionTreeEvaluation(ProbNet probNet, EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
-		this(probNet, evidenceCase, Integer.MAX_VALUE);
+		this(probNet, evidenceCase, false);
+	}
+	
+	public DANDecisionTreeEvaluation(ProbNet probNet, EvidenceCase evidenceCase, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
+		this(probNet, evidenceCase, Integer.MAX_VALUE, computeDecisionTreeForGUI);
 	}
 	
 
 	private DANDecisionTreeEvaluation(ProbNet dan, EvidenceCase evidenceCase, int maximumTreeDepth,
-			int currentTreeDepth) throws NotEvaluableNetworkException {
+			int currentTreeDepth, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
 		super(dan);
 		List<Variable> alwaysObservedVariables;
 		boolean thereAreDecisions = !dan.getNodes(NodeType.DECISION).isEmpty();
 
+		this.computeDecisionTreeForGUI = computeDecisionTreeForGUI;
 		if (thereAreDecisions) {
 			alwaysObservedVariables = getAlwaysObservedVariables(dan, null, evidenceCase);
 		} else {
@@ -70,12 +80,16 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 			setProbabilityAndUtilityFromEvaluation(evaluation);
 			// Create the structure of leaves in the DT with utility nodes
 			Node svNode = DecisionTreeBuilder.getSuperValueNode(dan);
-			decisionTree = createDecisionTreeNode(dan, svNode,evidenceCase);
+			if (computeDecisionTreeForGUI) {
+				decisionTree = createDecisionTreeNode(dan, svNode,evidenceCase);
+			}
 		} else {
 			int childTreeDepth = currentTreeDepth + 1;
 			if (!alwaysObservedVariables.isEmpty()) { // If O is not empty
 				Variable x = DANOperations.selectVariableWithoutAncestorsInVariables(alwaysObservedVariables, dan);
-				decisionTree = createDecisionTreeNode(dan, x,evidenceCase);
+				if (computeDecisionTreeForGUI) {
+					decisionTree = createDecisionTreeNode(dan, x,evidenceCase);
+				}
 				State[] states = x.getStates();
 				for (State state : states) {
 					ProbNet dan_x = DANOperations.instantiate(dan, x, state);
@@ -93,7 +107,9 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 				List<Node> nextDecisions = DANOperations.getNextDecisions(dan);
 				if (nextDecisions.size() == 1) { // If exactly one decision D can be made first
 					rootDecision = nextDecisions.get(0).getVariable();
-					decisionTree = createDecisionTreeNode(dan, rootDecision,evidenceCase);
+					if (computeDecisionTreeForGUI) {
+						decisionTree = createDecisionTreeNode(dan, rootDecision,evidenceCase);
+					}
 					for (State state : rootDecision.getStates()) {
 						ProbNet dan_x = DANOperations.instantiate(dan, rootDecision, state);
 						childEvaluationDecisionTree(dan_x, evidenceCase, maximumTreeDepth, childTreeDepth, rootDecision,
@@ -102,7 +118,9 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 				} else {// Several decisions can be made first
 					rootDecision = DANOperations.createDummyVariableOfOrder(nextDecisions);
 					Node orderDecisionNode = new Node(probNet, rootDecision, NodeType.DECISION);
-					decisionTree = createDecisionTreeNode(dan, orderDecisionNode,evidenceCase);
+					if (computeDecisionTreeForGUI) {
+						decisionTree = createDecisionTreeNode(dan, orderDecisionNode,evidenceCase);
+					}
 					// Prioritize each decision
 					for (Node decision : nextDecisions) {
 						ProbNet prioritizedDAN = DANOperations.prioritize(dan, decision);
@@ -117,12 +135,14 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 				conditionMaximizeAndSetProbabilityAndUtility(dan, rootDecision);
 			}
 		}
-		try {
-			decisionTree.setScenarioProbability(getOnlyValuePotential(this.getProbability()));
-			decisionTree.setUtility(getOnlyValuePotential(this.getUtility()));
-		} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
+		if (computeDecisionTreeForGUI) {
+			try {
+				decisionTree.setScenarioProbability(getOnlyValuePotential(this.getProbability()));
+				decisionTree.setUtility(getOnlyValuePotential(this.getUtility()));
+			} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
 		}
 
 	}
@@ -176,7 +196,7 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 	private void childEvaluationDecisionTree(ProbNet dan, EvidenceCase evidenceCase, int maximumTreeDepth,
 			int childTreeDepth, Variable x, State state) throws NotEvaluableNetworkException {
 		DANDecisionTreeEvaluation auxEval = null;
-		auxEval = new DANDecisionTreeEvaluation(dan, evidenceCase, maximumTreeDepth, childTreeDepth);
+		auxEval = new DANDecisionTreeEvaluation(dan, evidenceCase, maximumTreeDepth, childTreeDepth, computeDecisionTreeForGUI);
 		addChildEvaluationResultsAndUpdateDecisionTree(auxEval, dan, x, state);
 	}
 
@@ -193,7 +213,9 @@ public class DANDecisionTreeEvaluation extends DANEvaluation {
 	private void addChildEvaluationResultsAndUpdateDecisionTree(DANDecisionTreeEvaluation childEvaluation, ProbNet dan,
 			Variable x, State state) {
 		super.addResultsOfChildEvaluation(childEvaluation);
-		addBranchAndChildToDecisionTree(dan, x, state, childEvaluation);
+		if (computeDecisionTreeForGUI) {
+			addBranchAndChildToDecisionTree(dan, x, state, childEvaluation);
+		}
 	}
 
 	private void addBranchAndChildToDecisionTree(ProbNet dan, Variable x, State state,

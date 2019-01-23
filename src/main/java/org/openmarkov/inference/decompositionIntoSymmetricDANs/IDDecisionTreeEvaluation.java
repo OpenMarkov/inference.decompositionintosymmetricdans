@@ -16,13 +16,13 @@ import org.openmarkov.core.model.network.Variable;
 
 public class IDDecisionTreeEvaluation extends DANDecisionTreeEvaluation {
 
-	public IDDecisionTreeEvaluation(ProbNet probNet) throws NotEvaluableNetworkException {
-		super(probNet);
+	public IDDecisionTreeEvaluation(ProbNet probNet, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
+		super(probNet, computeDecisionTreeForGUI);
 		// TODO Auto-generated constructor stub
 	}
 	
-	public IDDecisionTreeEvaluation(ProbNet probNet, int treeDepth) throws NotEvaluableNetworkException {
-		super(probNet,treeDepth);
+	public IDDecisionTreeEvaluation(ProbNet probNet, int treeDepth, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
+		super(probNet,treeDepth, computeDecisionTreeForGUI);
 		// TODO Auto-generated constructor stub
 	}
 
