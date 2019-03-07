@@ -5,7 +5,7 @@
  * WITHOUT WARRANTIES OF ANY KIND.
  */
 
-package org.openmarkov.inference.decompositionIntoSymmetricDANs;
+package org.openmarkov.inference.decompositionIntoSymmetricDANs.evaluation;
 
 import java.util.List;
 
@@ -14,16 +14,16 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.inference.tasks.Evaluation;
 import org.openmarkov.core.model.network.EvidenceCase;
-import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.potential.StrategyTree;
 import org.openmarkov.core.model.network.potential.TablePotential;
+import org.openmarkov.inference.decompositionIntoSymmetricDANs.core.DANInference;
 
-public abstract class DANEvaluation extends DANInferenceProcess implements Evaluation {
-
-	public DANEvaluation(ProbNet network) throws NotEvaluableNetworkException {
-		super(network);
-	}
-
+public abstract class DANEvaluation implements Evaluation {
+	
+	DANInference inferenceProcess;
+	
+		
 	public static boolean hasIncorrectProbability(TablePotential pot) {
 		boolean isCorrect = true;
 		if (pot != null) {
@@ -50,16 +50,32 @@ public abstract class DANEvaluation extends DANInferenceProcess implements Evalu
 
 	public TablePotential getProbability()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException, NotEvaluableNetworkException {
-		return probability;
+		return inferenceProcess.getProbability();
 	}
 
 	public TablePotential getUtility() {
-		return utility;
+		return inferenceProcess.getUtility();
 	}
 	
-	protected List<Variable> getAlwaysObservedVariables(ProbNet dan, List<Variable> conditioningVariablesList,
-			EvidenceCase evidenceCase){
-		return DANOperations.getAlwaysObservedVariables(dan, conditioningVariablesList, evidenceCase);
+	@Override
+	public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) throws IncompatibleEvidenceException {
+		// TODO Auto-generated method stub
 		
 	}
+
+	@Override
+	public void setConditioningVariables(List<Variable> conditioningVariables) {
+		// TODO Auto-generated method stub
+		
+	}
+	
+	@Override
+	public StrategyTree getOptimalStrategyTree()
+			throws UnexpectedInferenceException, IncompatibleEvidenceException, NotEvaluableNetworkException {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+
+	
 }

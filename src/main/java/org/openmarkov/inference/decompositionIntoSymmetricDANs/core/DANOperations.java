@@ -5,7 +5,7 @@
  * WITHOUT WARRANTIES OF ANY KIND.
  */
 
-package org.openmarkov.inference.decompositionIntoSymmetricDANs;
+package org.openmarkov.inference.decompositionIntoSymmetricDANs.core;
 
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
@@ -433,10 +433,10 @@ public class DANOperations {
 	public static List<Variable> join(List<Variable> list1, List<Variable> list2) {
 		List<Variable> result;
 		result = new ArrayList<>();
-		if (!DecompositionIntoSymmetricDANsEvaluation.isEmpty(list1)) {
+		if (!isEmpty(list1)) {
 			result.addAll(list1);
 		}
-		if (!DecompositionIntoSymmetricDANsEvaluation.isEmpty(list2)) {
+		if (!isEmpty(list2)) {
 			for (Variable var : list2) {
 				if (!result.contains(var)) {
 					result.add(var);
@@ -444,6 +444,10 @@ public class DANOperations {
 			}
 		}
 		return result;
+	}
+	
+	private static boolean isEmpty(List<Variable> list) {
+		return ((list == null) || (list.size() == 0));
 	}
 
 	/**

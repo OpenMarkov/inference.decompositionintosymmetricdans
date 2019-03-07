@@ -5,10 +5,11 @@
  * WITHOUT WARRANTIES OF ANY KIND.
  */
 
-package org.openmarkov.inference.decompositionIntoSymmetricDANs;
+package org.openmarkov.inference.decompositionIntoSymmetricDANs.core;
 
 import org.openmarkov.core.exception.CostEffectivenessException;
 import org.openmarkov.core.exception.PotentialOperationException;
+import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -20,7 +21,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-public abstract class DANInferenceProcess {
+public abstract class DANInference {
+	
+	
+
+	boolean isCEAnalysis;
 
 	/**
 	 * These two attributes are the result of the evaluation
@@ -35,9 +40,14 @@ public abstract class DANInferenceProcess {
 		return utility;
 	}*/
 
+	
+
 	protected ProbNet probNet;
 
 	protected TablePotential utility;
+	
+	
+
 
 	/**
 	 * These two attributes are used for storing the results of evaluating the children in a decomposition scheme
@@ -46,10 +56,11 @@ public abstract class DANInferenceProcess {
 	protected List<TablePotential> childrenProbability;
 	protected List<TablePotential> childrenUtility;
 
-	public DANInferenceProcess(ProbNet network) {
+	public DANInference(ProbNet network, boolean isCEAnalysis2) {
 		this.probNet = network.copy();
 		childrenProbability = new ArrayList<>();
 		childrenUtility = new ArrayList<>();
+		isCEAnalysis = isCEAnalysis2;
 	}
 
 	public void setProbability(TablePotential probability) {
@@ -151,24 +162,41 @@ public abstract class DANInferenceProcess {
 		maximizeAndSetUtility(dan, d, childrenProbability.get(0), conditionedUtilityPotential);
 	}
 
-	protected void addResultsOfChildEvaluation(DANInferenceProcess auxEval) {
+	protected void addResultsOfChildEvaluation(DANInference auxEval) {
 
-		childrenProbability.add(auxEval.getDANInferenceProcessProbability());
-		childrenUtility.add(auxEval.getDANInferenceProcessUtility());
+		childrenProbability.add(auxEval.getProbability());
+		childrenUtility.add(auxEval.getUtility());
 	}
 
-	private TablePotential getDANInferenceProcessProbability() {
+	/*
+	 * private TablePotential getDANInferenceProcessProbability() { return
+	 * probability; }
+	 */
+
+	public void setProbabilityAndUtilityFromEvaluation(DANInference eval) {
+		setProbability(eval.getProbability());
+		setUtility(eval.getUtility());
+
+	}
+
+	/*
+	 * private TablePotential getDANInferenceProcessUtility() { return utility; }
+	 */
+	
+	protected List<Variable> getAlwaysObservedVariables(ProbNet dan, List<Variable> conditioningVariablesList,
+			EvidenceCase evidenceCase){
+		return DANOperations.getAlwaysObservedVariables(dan, conditioningVariablesList, evidenceCase);
+		
+	}
+	
+	
+	public TablePotential getProbability() {
 		return probability;
 	}
 
-	public void setProbabilityAndUtilityFromEvaluation(DANInferenceProcess eval) {
-		setProbability(eval.getDANInferenceProcessProbability());
-		setUtility(eval.getDANInferenceProcessUtility());
-
-	}
-
-	private TablePotential getDANInferenceProcessUtility() {
+	public TablePotential getUtility() {
 		return utility;
 	}
+
 
 }

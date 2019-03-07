@@ -5,36 +5,34 @@
  * WITHOUT WARRANTIES OF ANY KIND.
  */
 
-package org.openmarkov.inference.decompositionIntoSymmetricDANs;
+package org.openmarkov.inference.decompositionIntoSymmetricDANs.core;
 
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
-import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.State;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.potential.StrategyTree;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
+public class DANDecompositionIntoSymmetricDANsInference extends DANInference {
 
-	public DecompositionIntoSymmetricDANsEvaluation(ProbNet probNet) throws NotEvaluableNetworkException {
-		this(probNet, null, null);
+	public DANDecompositionIntoSymmetricDANsInference(ProbNet probNet, boolean isCEA) throws NotEvaluableNetworkException {
+		this(probNet, null, isCEA);
 	}
 
-	public DecompositionIntoSymmetricDANsEvaluation(ProbNet probNet, EvidenceCase evidence)
+	public DANDecompositionIntoSymmetricDANsInference(ProbNet probNet, EvidenceCase evidence, boolean isCEA)
 			throws NotEvaluableNetworkException {
-		this(probNet, null, evidence);
+		this(probNet, null, evidence, isCEA);
 	}
 
-	public DecompositionIntoSymmetricDANsEvaluation(ProbNet dan, List<Variable> conditioningVariablesList,
-			EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
-		super(dan);
+	public DANDecompositionIntoSymmetricDANsInference(ProbNet dan, List<Variable> conditioningVariablesList,
+			EvidenceCase evidenceCase, boolean isCEA) throws NotEvaluableNetworkException {
+		super(dan,isCEA);
 		List<Variable> alwaysObservedVariables = getAlwaysObservedVariables(dan, conditioningVariablesList, evidenceCase);
 
 		List<Variable> asymmetricObservedVariables = DANOperations.getAsymmetricObservableVariables(dan);
@@ -44,8 +42,8 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 		List<Variable> newConditioningVariablesList = DANOperations
 				.join(conditioningVariablesList, symmetricObservedVariables);
 		if (DANOperations.isSymmetric(dan, evidenceCase)) {//The DAN is symmetric		
-			DANConditionalSymmetricEvaluation evaluation = new DANConditionalSymmetricEvaluation(dan,
-					newConditioningVariablesList, evidenceCase);
+			DANConditionalSymmetricInference evaluation = new DANConditionalSymmetricInference(dan,
+					newConditioningVariablesList, evidenceCase, isCEA);
 			setProbabilityAndUtilityFromEvaluation(evaluation);
 		} else {// The DAN is asymmetric
 			if (!asymmetricObservedVariables
@@ -82,11 +80,7 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 		}
 
 		for (Variable auxSymVariable : symmetricObservedVariables) {
-			try {
-				eliminateChanceVariable(dan, auxSymVariable, this.getProbability(), this.getUtility());
-			} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
-				e.printStackTrace();
-			}
+			eliminateChanceVariable(dan, auxSymVariable, this.getProbability(), this.getUtility());
 		}
 	}
 
@@ -111,9 +105,9 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 	 */
 	private void childEvaluationDecompositionIntoSymmetricDANs(ProbNet dan, List<Variable> conditioningVariables,
 			EvidenceCase evidenceCase) {
-		DecompositionIntoSymmetricDANsEvaluation auxEval = null;
+		DANDecompositionIntoSymmetricDANsInference auxEval = null;
 		try {
-			auxEval = new DecompositionIntoSymmetricDANsEvaluation(dan, conditioningVariables, evidenceCase);
+			auxEval = new DANDecompositionIntoSymmetricDANsInference(dan, conditioningVariables, evidenceCase,isCEAnalysis);
 		} catch (NotEvaluableNetworkException e) {
 			e.printStackTrace();
 		}
@@ -121,16 +115,20 @@ public class DecompositionIntoSymmetricDANsEvaluation extends DANEvaluation {
 
 	}
 
-	@Override public StrategyTree getOptimalStrategyTree()
-			throws UnexpectedInferenceException, IncompatibleEvidenceException, NotEvaluableNetworkException {
-		return null;
-	}
-
-	@Override public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
-
-	}
-
-	@Override public void setConditioningVariables(List<Variable> conditioningVariables) {
-
-	}
+	/*
+	 * @Override public StrategyTree getOptimalStrategyTree() throws
+	 * UnexpectedInferenceException, IncompatibleEvidenceException,
+	 * NotEvaluableNetworkException { return null; }
+	 * 
+	 * @Override public void setPreResolutionEvidence(EvidenceCase
+	 * preresolutionEvidence) {
+	 * 
+	 * }
+	 * 
+	 * @Override public void setConditioningVariables(List<Variable>
+	 * conditioningVariables) {
+	 * 
+	 * }
+	 */
 }
+

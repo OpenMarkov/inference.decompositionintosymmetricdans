@@ -5,7 +5,7 @@
  * WITHOUT WARRANTIES OF ANY KIND.
  */
 
-package org.openmarkov.inference.decompositionIntoSymmetricDANs;
+package org.openmarkov.inference.decompositionIntoSymmetricDANs.core;
 
 import java.util.List;
 
@@ -14,16 +14,20 @@ import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 
-public class IDDecisionTreeEvaluation extends DANDecisionTreeEvaluation {
+public class IDDecisionTreeInference extends DANDecisionTreeInference {
 
-	public IDDecisionTreeEvaluation(ProbNet probNet, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
+	public IDDecisionTreeInference(ProbNet probNet, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
 		super(probNet, computeDecisionTreeForGUI);
 		// TODO Auto-generated constructor stub
 	}
 	
-	public IDDecisionTreeEvaluation(ProbNet probNet, int treeDepth, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
-		super(probNet,treeDepth, computeDecisionTreeForGUI);
-		// TODO Auto-generated constructor stub
+	public IDDecisionTreeInference(ProbNet probNet, int treeDepth, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
+		super(probNet,treeDepth, computeDecisionTreeForGUI,false);
+	}
+	
+
+	public IDDecisionTreeInference(ProbNet probNet, EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
+		super(probNet, evidenceCase, false);
 	}
 
 	@Override

@@ -1,11 +1,6 @@
-/*
- * Copyright (c) CISIAD, UNED, Spain,  2019. Licensed under the GPLv3 licence
- * Unless required by applicable law or agreed to in writing,
- * this code is distributed on an "AS IS" basis,
- * WITHOUT WARRANTIES OF ANY KIND.
- */
+package org.openmarkov.inference.decompositionIntoSymmetricDANs.core;
 
-package org.openmarkov.inference.decompositionIntoSymmetricDANs;
+import java.util.List;
 
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
@@ -13,25 +8,29 @@ import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.potential.StrategyTree;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.inference.variableElimination.tasks.VECEAnalysis;
 import org.openmarkov.inference.variableElimination.tasks.VEEvaluation;
+import org.openmarkov.inference.variableElimination.tasks.VariableElimination;
 
-import java.util.List;
+public class DANConditionalSymmetricInference extends DANInference {
 
-public class DANConditionalSymmetricEvaluation extends DANEvaluation {
-
-	public DANConditionalSymmetricEvaluation(ProbNet dan, List<Variable> conditioningVariables,
-			EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
-		super(dan);
-		VEEvaluation ver = null;
+	public DANConditionalSymmetricInference(ProbNet network, boolean isCEA) {
+		super(network, isCEA);
+		// TODO Auto-generated constructor stub
+	}
+	
+	public DANConditionalSymmetricInference(ProbNet dan, List<Variable> conditioningVariables,
+			EvidenceCase evidenceCase, boolean isCEA) throws NotEvaluableNetworkException {
+		super(dan, isCEA);
+		VariableElimination ver = null;
 		TablePotential probability = null;
 		TablePotential utility = null;
 		boolean callInference = true;
 		try {
 
-			ver = new VEEvaluation(dan);
+			ver = (!isCEAnalysis? new VEEvaluation(dan):new VECEAnalysis(dan));
 			ver.setPreResolutionEvidence(DANOperations.translateEvidenceTo(dan, evidenceCase));
 			ver.setConditioningVariables(conditioningVariables);
 		} catch (NotEvaluableNetworkException | UnexpectedInferenceException e) {
@@ -46,8 +45,17 @@ public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 
 		if (callInference) {
 			try {
-				probability = ver.getProbability();
-				utility = ver.getUtility();
+				if (!isCEAnalysis) {
+					VEEvaluation auxVer = (VEEvaluation)ver;
+					probability = auxVer.getProbability();
+					utility = auxVer.getUtility();
+				}
+				else {
+					VECEAnalysis auxVer = (VECEAnalysis)ver;
+					probability = auxVer.getProbability();
+					utility = auxVer.getUtility();
+				}
+				
 			} catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
 				e.printStackTrace();
 			}
@@ -56,17 +64,7 @@ public class DANConditionalSymmetricEvaluation extends DANEvaluation {
 		setUtility(utility);
 	}
 
-	@Override public StrategyTree getOptimalStrategyTree()
-			throws UnexpectedInferenceException, IncompatibleEvidenceException, NotEvaluableNetworkException {
-		return null;
-	}
+	
 
-	@Override public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
-
-	}
-
-	@Override public void setConditioningVariables(List<Variable> conditioningVariables) {
-
-	}
 
 }
