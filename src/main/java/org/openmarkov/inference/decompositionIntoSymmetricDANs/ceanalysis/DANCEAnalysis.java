@@ -20,7 +20,7 @@ import org.openmarkov.inference.decompositionIntoSymmetricDANs.core.DANInference
 
 import java.util.List;
 
-public class DANCEAnalysis implements CEAnalysis {
+public abstract class DANCEAnalysis implements CEAnalysis {
 	
 	DANInference inferenceProcess;
 

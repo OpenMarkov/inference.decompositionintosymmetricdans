@@ -32,16 +32,6 @@ public abstract class DANInference {
 	 */
 	protected TablePotential probability;
 
-	/*public TablePotential getProbability() {
-		return probability;
-	}
-
-	public TablePotential getUtility() {
-		return utility;
-	}*/
-
-	
-
 	protected ProbNet probNet;
 
 	protected TablePotential utility;

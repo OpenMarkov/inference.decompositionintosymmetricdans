@@ -8,23 +8,27 @@
 	package org.openmarkov.inference.decompositionIntoSymmetricDANs.core;
 
 	import org.openmarkov.core.dt.DecisionTreeBranch;
-	import org.openmarkov.core.dt.DecisionTreeBuilder;
 	import org.openmarkov.core.dt.DecisionTreeNode;
 	import org.openmarkov.core.exception.IncompatibleEvidenceException;
 	import org.openmarkov.core.exception.InvalidStateException;
 	import org.openmarkov.core.exception.NotEvaluableNetworkException;
 	import org.openmarkov.core.exception.UnexpectedInferenceException;
-	import org.openmarkov.core.model.network.EvidenceCase;
+import org.openmarkov.core.inference.DecisionTreeComputation;
+import org.openmarkov.core.model.network.EvidenceCase;
 	import org.openmarkov.core.model.network.Finding;
 	import org.openmarkov.core.model.network.Node;
 	import org.openmarkov.core.model.network.NodeType;
 	import org.openmarkov.core.model.network.ProbNet;
 	import org.openmarkov.core.model.network.State;
 	import org.openmarkov.core.model.network.Variable;
-	import org.openmarkov.core.model.network.potential.StrategyTree;
-	import org.openmarkov.core.model.network.potential.TablePotential;
+import org.openmarkov.core.model.network.potential.PotentialRole;
+import org.openmarkov.core.model.network.potential.StrategyTree;
+import org.openmarkov.core.model.network.potential.SumPotential;
+import org.openmarkov.core.model.network.potential.TablePotential;
 
-	import java.util.List;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Stack;
 
 	public class DANDecisionTreeInference extends DANInference implements DecisionTreeComputation {
 		private DecisionTreeNode decisionTree;
@@ -80,9 +84,11 @@
 				}
 				setProbabilityAndUtilityFromEvaluation(evaluation);
 				// Create the structure of leaves in the DT with utility nodes
-				Node svNode = DecisionTreeBuilder.getSuperValueNode(dan);
+				Node svNode = getSuperValueNode(dan,false);
 				if (computeDecisionTreeForGUI) {
 					decisionTree = createDecisionTreeNode(dan, svNode,evidenceCase);
+					//TODO Consider in some moment to have the tree structure of SV nodes in the DT in the GUI
+					//addNonSVUtilityNodesToDecisionTree();
 				}
 			} else {
 				int childTreeDepth = currentTreeDepth + 1;
@@ -141,6 +147,78 @@
 				decisionTree.setUtility(getOnlyValuePotential(this.getUtility()));
 			}
 
+		}
+		
+		
+		/**
+		 * Looks for the super value node. If there is none, it creates it.
+		 *
+		 * @param probNet network
+		 * @return supervalue node
+		 */
+		public static Node getSuperValueNode(ProbNet probNet, boolean addSVNodeToTheDAN) {
+			Node svNode = null;
+			// Look for leaves
+			List<Node> leaves = getUtilityLeaves(probNet);
+			// if there is more than one leave, create a new super value node
+			if (leaves.size() > 1) {
+				Variable svVariable = new Variable("Global Utility");
+				NodeType svType = NodeType.UTILITY;
+				if (addSVNodeToTheDAN) {
+					svNode = probNet.addNode(svVariable, svType);
+					List<Variable> leafVariables = new ArrayList<>(leaves.size());
+					for (Node leafNode : leaves) {
+						leafVariables.add(leafNode.getVariable());
+					}
+					svNode.addPotential(new SumPotential(leafVariables, PotentialRole.UNSPECIFIED));
+					for (Node leaf : leaves) {
+						probNet.addLink(leaf, svNode, true);
+					}
+				}
+				else {
+					svNode = new Node(probNet,svVariable,svType);
+				}
+			} else if (leaves.size() == 1) {
+				svNode = leaves.get(0);
+			}
+			return svNode;
+		}
+		
+
+		private static List<Node> getUtilityLeaves(ProbNet probNet) {
+			List<Node> leaves = new ArrayList<>();
+			for (Node node : probNet.getNodes()) {
+				if (node.getNodeType() == NodeType.UTILITY && probNet.getChildren(node).isEmpty()) {
+					leaves.add(node);
+				}
+			}
+			return leaves;
+		}
+		
+		
+		/**
+		 * Adds a utility tree at the tip of each leaf
+		 *
+		 * @param svNode A super value node
+		 */
+		public void addNonSVUtilityNodesToDecisionTree() {
+			// Add utility nodes
+			//DecisionTreeNode svTreeNode = new DecisionTreeNode(svNode);
+			ProbNet probNet = decisionTree.getNetwork();		
+			
+			Stack<DecisionTreeNode> utilityTreeStack = new Stack<>();
+			utilityTreeStack.push(decisionTree);
+			while (!utilityTreeStack.isEmpty()) {
+				DecisionTreeNode utilityTreeNode = utilityTreeStack.pop();
+				Node utilityNode = probNet.getNode(utilityTreeNode.getVariable());
+				for (Node parentNode : utilityNode.getParents()) {
+					if (parentNode.getNodeType() == NodeType.UTILITY) {
+						DecisionTreeNode treeNode = new DecisionTreeNode(parentNode);
+						utilityTreeNode.addChild(treeNode);
+						utilityTreeStack.push(treeNode);
+					}
+				}
+			}
 		}
 
 		private DecisionTreeNode createDecisionTreeNode(ProbNet dan, Variable rootDecision, EvidenceCase evidence) {

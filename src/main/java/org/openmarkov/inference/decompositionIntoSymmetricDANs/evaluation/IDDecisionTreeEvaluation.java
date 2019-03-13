@@ -8,31 +8,16 @@ import org.openmarkov.inference.decompositionIntoSymmetricDANs.core.IDDecisionTr
 public class IDDecisionTreeEvaluation extends DANDecisionTreeEvaluation {
 
 		
-	public IDDecisionTreeEvaluation(ProbNet network, boolean computeDecisionTreeForGUI) {
-		try {
-			inferenceProcess = new IDDecisionTreeInference(network, computeDecisionTreeForGUI);
-		} catch (NotEvaluableNetworkException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
+	public IDDecisionTreeEvaluation(ProbNet network, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
+			inferenceProcess = new IDDecisionTreeInference(network, computeDecisionTreeForGUI);		
 	}
 
-	public IDDecisionTreeEvaluation(ProbNet probNet, EvidenceCase evidenceCase) {
-		try {
-			inferenceProcess = new IDDecisionTreeInference(probNet, evidenceCase);
-		} catch (NotEvaluableNetworkException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
+	public IDDecisionTreeEvaluation(ProbNet probNet, EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
+			inferenceProcess = new IDDecisionTreeInference(probNet, evidenceCase);		
 	}
 
-	public IDDecisionTreeEvaluation(ProbNet probNet, int depth, boolean computeDecisionTreeForGUI) {
-		try {
-			inferenceProcess = new IDDecisionTreeInference(probNet, depth, computeDecisionTreeForGUI);
-		} catch (NotEvaluableNetworkException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
+	public IDDecisionTreeEvaluation(ProbNet probNet, int depth, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
+			inferenceProcess = new IDDecisionTreeInference(probNet, depth, computeDecisionTreeForGUI);		
 	}
 
 }

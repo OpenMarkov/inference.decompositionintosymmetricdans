@@ -2,8 +2,8 @@ package org.openmarkov.inference.decompositionIntoSymmetricDANs.ceanalysis;
 
 import org.openmarkov.core.dt.DecisionTreeNode;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
+import org.openmarkov.core.inference.DecisionTreeComputation;
 import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.inference.decompositionIntoSymmetricDANs.core.DecisionTreeComputation;
 import org.openmarkov.inference.decompositionIntoSymmetricDANs.core.DANDecisionTreeInference;
 
 public class DANDecisionTreeCEA extends DANCEAnalysis implements DecisionTreeComputation {
