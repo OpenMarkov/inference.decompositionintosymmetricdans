@@ -26,6 +26,10 @@ public class DANDecisionTreeEvaluation extends DANEvaluation implements Decision
 			inferenceProcess = new DANDecisionTreeInference(probNet, depth, computeDecisionTreeForGUI, false);		
 	}
 
+	public DANDecisionTreeEvaluation(ProbNet probNet, int depth, boolean computeDecisionTreeForGUI, EvidenceCase branchEvidence) throws NotEvaluableNetworkException {
+			inferenceProcess = new DANDecisionTreeInference(probNet, branchEvidence, depth, computeDecisionTreeForGUI, false);	
+	}
+
 	@Override
 	public DecisionTreeNode getDecisionTree() {		
 		return ((DecisionTreeComputation)inferenceProcess).getDecisionTree();

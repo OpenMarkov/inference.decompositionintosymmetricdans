@@ -555,12 +555,7 @@ public class DANOperations {
 		}
 		if (evidenceCase != null) {
 			for (Variable variable : evidenceCase.getVariables()) {
-				Variable variableInDAN = null;
-				try {
-					variableInDAN = dan.getVariable(variable.getName());
-				} catch (NodeNotFoundException e) {
-					e.printStackTrace();
-				}
+				Variable variableInDAN = getVariableIfAppearsWithSameNameInNetwork(dan, variable);
 				if (variableInDAN != null) {
 					variablesObservedFromBeginning.remove(variableInDAN);
 				}
@@ -584,18 +579,29 @@ public class DANOperations {
 		return observed;		
 	}
 	
+	
+	private static Variable getVariableIfAppearsWithSameNameInNetwork(ProbNet network, Variable variable) {
+		Variable variableInNetwork = null;
+		String variableName = variable.getName();
+		if (network.containsVariable(variableName)) {
+			try {
+				variableInNetwork = network.getVariable(variableName);
+			} catch (NodeNotFoundException e) {
+				e.printStackTrace();
+			}
+		}
+		return variableInNetwork;
 		
+	}
+	
+	
+	
 
 	public static List<Variable> getChanceVariablesNotInEvidence(ProbNet dan, EvidenceCase evidenceCase) {
 		List<Variable> variables = DANOperations.getChanceVariables(dan);
 		if (evidenceCase != null) {
 			for (Variable variable : evidenceCase.getVariables()) {
-				Variable variableInDAN = null;
-				try {
-					variableInDAN = dan.getVariable(variable.getName());
-				} catch (NodeNotFoundException e) {
-					e.printStackTrace();
-				}
+				Variable variableInDAN = getVariableIfAppearsWithSameNameInNetwork(dan, variable);
 				if (variableInDAN != null) {
 					variables.remove(variableInDAN);
 				}
@@ -627,11 +633,14 @@ public class DANOperations {
 			for (Finding finding : evidenceCase.getFindings()) {
 				Variable newVariable;
 				try {
-					newVariable = network.getVariable(finding.getVariable().getName());
-					State state = newVariable.getState(finding.getState());
-					Finding newFinding = new Finding(newVariable, state);
-					newEvidenceCase.addFinding(newFinding);
-				} catch (NodeNotFoundException | InvalidStateException | IncompatibleEvidenceException e) {
+					newVariable = getVariableIfAppearsWithSameNameInNetwork(network,finding.getVariable());
+					//newVariable = network.getVariable(finding.getVariable().getName());
+					if (newVariable!=null) {
+						State state = newVariable.getState(finding.getState());
+						Finding newFinding = new Finding(newVariable, state);
+						newEvidenceCase.addFinding(newFinding);
+					}
+				} catch (InvalidStateException | IncompatibleEvidenceException e) {
 					throw new IncompatibleEvidenceException(null);
 				}
 

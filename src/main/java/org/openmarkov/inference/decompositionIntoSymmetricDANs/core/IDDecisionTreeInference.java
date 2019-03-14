@@ -29,6 +29,10 @@ public class IDDecisionTreeInference extends DANDecisionTreeInference {
 	public IDDecisionTreeInference(ProbNet probNet, EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
 		super(probNet, evidenceCase, false);
 	}
+	
+	public IDDecisionTreeInference(ProbNet probNet, int treeDepth, boolean computeDecisionTreeForGUI, EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
+		super(probNet,evidenceCase,treeDepth, computeDecisionTreeForGUI,false);
+	}
 
 	@Override
 	protected List<Variable> getAlwaysObservedVariables(ProbNet dan, List<Variable> conditioningVariablesList,

@@ -32,7 +32,7 @@ import java.util.Stack;
 
 	public class DANDecisionTreeInference extends DANInference implements DecisionTreeComputation {
 		private DecisionTreeNode decisionTree;
-		private ProbNet probNet;
+		//private ProbNet probNet;
 		private boolean computeDecisionTreeForGUI;
 		
 		public DANDecisionTreeInference(ProbNet probNet, boolean isCEA) throws NotEvaluableNetworkException {
@@ -61,7 +61,7 @@ import java.util.Stack;
 			this(probNet, evidenceCase, Integer.MAX_VALUE, computeDecisionTreeForGUI,isCEA);
 		}
 		
-
+		
 		private DANDecisionTreeInference(ProbNet dan, EvidenceCase evidenceCase, int maximumTreeDepth,
 				int currentTreeDepth, boolean computeDecisionTreeForGUI, boolean isCEA) throws NotEvaluableNetworkException {
 			super(dan, isCEA);
@@ -150,6 +150,8 @@ import java.util.Stack;
 		}
 		
 		
+		
+
 		/**
 		 * Looks for the super value node. If there is none, it creates it.
 		 *
