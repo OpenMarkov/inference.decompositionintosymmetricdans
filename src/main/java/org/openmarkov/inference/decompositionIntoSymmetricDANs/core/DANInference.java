@@ -175,8 +175,7 @@ public abstract class DANInference {
 	
 	protected List<Variable> getAlwaysObservedVariables(ProbNet dan, List<Variable> conditioningVariablesList,
 			EvidenceCase evidenceCase){
-		return DANOperations.getAlwaysObservedVariables(dan, conditioningVariablesList, evidenceCase);
-		
+		return DANOperations.getVariablesObservedFromTheBegginning(dan,conditioningVariablesList,evidenceCase, true);
 	}
 	
 	

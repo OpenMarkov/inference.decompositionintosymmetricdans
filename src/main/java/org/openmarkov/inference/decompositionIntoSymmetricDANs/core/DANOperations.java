@@ -528,15 +528,8 @@ public class DANOperations {
 
 	}
 
-	public static List<Variable> getAlwaysObservedVariables(ProbNet dan, List<Variable> conditioningVariablesList,
-			EvidenceCase evidenceCase) {
-		return getVariablesObservedFromTheBegginning(dan,conditioningVariablesList,evidenceCase, true);		
-	}
+		
 	
-	public static List<Variable> getVariablesObservedByFirstDecision(ProbNet id, List<Variable> conditioningVariablesList,
-			EvidenceCase evidenceCase) {
-		return getVariablesObservedFromTheBegginning(id,conditioningVariablesList,evidenceCase, false);		
-	}
 	
 	
 	/**

@@ -9,7 +9,7 @@ public class IDDecisionTreeEvaluation extends DANDecisionTreeEvaluation {
 
 		
 	public IDDecisionTreeEvaluation(ProbNet network, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
-			inferenceProcess = new IDDecisionTreeInference(network, computeDecisionTreeForGUI);		
+			inferenceProcess = new IDDecisionTreeInference(network, computeDecisionTreeForGUI, false);		
 	}
 
 	public IDDecisionTreeEvaluation(ProbNet probNet, EvidenceCase evidenceCase) throws NotEvaluableNetworkException {

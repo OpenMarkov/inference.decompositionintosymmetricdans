@@ -16,9 +16,13 @@ import org.openmarkov.core.model.network.Variable;
 
 public class IDDecisionTreeInference extends DANDecisionTreeInference {
 
-	public IDDecisionTreeInference(ProbNet probNet, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
-		super(probNet, computeDecisionTreeForGUI);
-		// TODO Auto-generated constructor stub
+	
+	public IDDecisionTreeInference(ProbNet probNet, boolean isCEA) throws NotEvaluableNetworkException {
+		super(probNet, isCEA);
+	}
+
+	public IDDecisionTreeInference(ProbNet probNet, boolean computeDecisionTreeForGUI, boolean isCEA) throws NotEvaluableNetworkException {
+		super(probNet, computeDecisionTreeForGUI,isCEA);
 	}
 	
 	public IDDecisionTreeInference(ProbNet probNet, int treeDepth, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
@@ -35,9 +39,9 @@ public class IDDecisionTreeInference extends DANDecisionTreeInference {
 	}
 
 	@Override
-	protected List<Variable> getAlwaysObservedVariables(ProbNet dan, List<Variable> conditioningVariablesList,
+	protected List<Variable> getAlwaysObservedVariables(ProbNet network, List<Variable> conditioningVariablesList,
 			EvidenceCase evidenceCase) {
-		return DANOperations.getVariablesObservedByFirstDecision(dan, conditioningVariablesList, evidenceCase);
+		return DANOperations.getVariablesObservedFromTheBegginning(network,conditioningVariablesList,evidenceCase, false);
 	}
 	
 	
