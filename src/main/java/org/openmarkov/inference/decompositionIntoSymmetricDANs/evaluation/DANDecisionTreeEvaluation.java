@@ -31,8 +31,8 @@ public class DANDecisionTreeEvaluation extends DANEvaluation implements Decision
 	}
 
 	@Override
-	public DecisionTreeNode getDecisionTree() {		
-		return ((DecisionTreeComputation)inferenceProcess).getDecisionTree();
+	public DecisionTreeNode getDecisionTree() {
+		return ((DecisionTreeComputation) inferenceProcess).getDecisionTree();
 	}
 
 }

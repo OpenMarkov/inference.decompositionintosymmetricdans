@@ -20,6 +20,13 @@ public class IDDecisionTreeEvaluation extends DANDecisionTreeEvaluation {
 			inferenceProcess = new IDDecisionTreeInference(probNet, depth, computeDecisionTreeForGUI);		
 	}
 	
+	/**
+	 * @param probNet
+	 * @param depth Number of levels expanded in the decision tree (the rest of levels are summarized as utilities in the leaves)
+	 * @param computeDecisionTreeForGUI
+	 * @param evidence
+	 * @throws NotEvaluableNetworkException
+	 */
 	public IDDecisionTreeEvaluation(ProbNet probNet, int depth, boolean computeDecisionTreeForGUI, EvidenceCase evidence) throws NotEvaluableNetworkException {
 		inferenceProcess = new IDDecisionTreeInference(probNet, depth, computeDecisionTreeForGUI, evidence);		
 }
