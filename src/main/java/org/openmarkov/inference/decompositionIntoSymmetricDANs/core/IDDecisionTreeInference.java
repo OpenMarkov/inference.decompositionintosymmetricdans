@@ -26,16 +26,25 @@ public class IDDecisionTreeInference extends DANDecisionTreeInference {
 	}
 	
 	public IDDecisionTreeInference(ProbNet probNet, int treeDepth, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
-		super(probNet,treeDepth, computeDecisionTreeForGUI,false);
+		super(probNet,treeDepth, computeDecisionTreeForGUI);
 	}
 	
-
-	public IDDecisionTreeInference(ProbNet probNet, EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
-		super(probNet, evidenceCase, false);
+	
+	public IDDecisionTreeInference(ProbNet probNet, EvidenceCase evidenceCase, boolean isCEA) throws NotEvaluableNetworkException {
+		super(probNet, evidenceCase, isCEA);
+	}
+	
+	public IDDecisionTreeInference(ProbNet probNet, int treeDepth, boolean computeDecisionTreeForGUI, boolean isCEA)
+			throws NotEvaluableNetworkException {
+		super(probNet, treeDepth, computeDecisionTreeForGUI, isCEA);
 	}
 	
 	public IDDecisionTreeInference(ProbNet probNet, int treeDepth, boolean computeDecisionTreeForGUI, EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
-		super(probNet,evidenceCase,treeDepth, computeDecisionTreeForGUI,false);
+		super(probNet,treeDepth, computeDecisionTreeForGUI, evidenceCase);
+	}
+	
+	public IDDecisionTreeInference(ProbNet probNet, EvidenceCase evidenceCase, boolean computeDecisionTreeForGUI, boolean isCEA) throws NotEvaluableNetworkException {
+		super(probNet, evidenceCase, computeDecisionTreeForGUI,isCEA);
 	}
 
 	@Override

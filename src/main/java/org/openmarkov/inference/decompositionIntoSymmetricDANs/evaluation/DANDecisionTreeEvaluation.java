@@ -2,9 +2,9 @@ package org.openmarkov.inference.decompositionIntoSymmetricDANs.evaluation;
 
 import org.openmarkov.core.dt.DecisionTreeNode;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
-import org.openmarkov.core.inference.DecisionTreeComputation;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.inference.decompositionIntoSymmetricDANs.DecisionTreeComputation;
 import org.openmarkov.inference.decompositionIntoSymmetricDANs.core.DANDecisionTreeInference;
 
 public class DANDecisionTreeEvaluation extends DANEvaluation implements DecisionTreeComputation {
@@ -13,8 +13,8 @@ public class DANDecisionTreeEvaluation extends DANEvaluation implements Decision
 			inferenceProcess = new DANDecisionTreeInference(network, computeDecisionTreeForGUI, false);		
 	}
 
-	public DANDecisionTreeEvaluation(ProbNet probNet, EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
-			inferenceProcess = new DANDecisionTreeInference(probNet, evidenceCase, false);		
+	public DANDecisionTreeEvaluation(ProbNet probNet, EvidenceCase evidence) throws NotEvaluableNetworkException {
+			inferenceProcess = new DANDecisionTreeInference(probNet, evidence, false);		
 	}
 
 	

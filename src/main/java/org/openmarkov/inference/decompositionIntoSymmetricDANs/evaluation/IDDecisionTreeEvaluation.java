@@ -13,11 +13,11 @@ public class IDDecisionTreeEvaluation extends DANDecisionTreeEvaluation {
 	}
 
 	public IDDecisionTreeEvaluation(ProbNet probNet, EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
-			inferenceProcess = new IDDecisionTreeInference(probNet, evidenceCase);		
+			inferenceProcess = new IDDecisionTreeInference(probNet, evidenceCase, false);		
 	}
 
 	public IDDecisionTreeEvaluation(ProbNet probNet, int depth, boolean computeDecisionTreeForGUI) throws NotEvaluableNetworkException {
-			inferenceProcess = new IDDecisionTreeInference(probNet, depth, computeDecisionTreeForGUI);		
+			inferenceProcess = new IDDecisionTreeInference(probNet, depth, computeDecisionTreeForGUI, false);		
 	}
 	
 	/**
@@ -29,6 +29,13 @@ public class IDDecisionTreeEvaluation extends DANDecisionTreeEvaluation {
 	 */
 	public IDDecisionTreeEvaluation(ProbNet probNet, int depth, boolean computeDecisionTreeForGUI, EvidenceCase evidence) throws NotEvaluableNetworkException {
 		inferenceProcess = new IDDecisionTreeInference(probNet, depth, computeDecisionTreeForGUI, evidence);		
+}
+
+	
+
+
+public IDDecisionTreeEvaluation() {
+	// TODO Auto-generated constructor stub
 }
 
 }

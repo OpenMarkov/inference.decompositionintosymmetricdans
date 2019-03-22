@@ -13,7 +13,6 @@
 	import org.openmarkov.core.exception.InvalidStateException;
 	import org.openmarkov.core.exception.NotEvaluableNetworkException;
 	import org.openmarkov.core.exception.UnexpectedInferenceException;
-import org.openmarkov.core.inference.DecisionTreeComputation;
 import org.openmarkov.core.model.network.EvidenceCase;
 	import org.openmarkov.core.model.network.Finding;
 	import org.openmarkov.core.model.network.Node;
@@ -25,6 +24,7 @@ import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.StrategyTree;
 import org.openmarkov.core.model.network.potential.SumPotential;
 import org.openmarkov.core.model.network.potential.TablePotential;
+import org.openmarkov.inference.decompositionIntoSymmetricDANs.DecisionTreeComputation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,31 +35,45 @@ import java.util.Stack;
 		//private ProbNet probNet;
 		private boolean computeDecisionTreeForGUI;
 		
-		public DANDecisionTreeInference(ProbNet probNet, boolean isCEA) throws NotEvaluableNetworkException {
-			this(probNet, false, isCEA);
-		}
+	public DANDecisionTreeInference(ProbNet probNet, boolean isCEA) throws NotEvaluableNetworkException {
+		this(probNet, false, isCEA);
+	}
 
-		public DANDecisionTreeInference(ProbNet probNet, boolean computeDecisionTreeForGUI, boolean isCEA) throws NotEvaluableNetworkException {
-			this(probNet, null, Integer.MAX_VALUE, computeDecisionTreeForGUI,isCEA);
-		}
+	public DANDecisionTreeInference(ProbNet probNet, boolean computeDecisionTreeForGUI, boolean isCEA)
+			throws NotEvaluableNetworkException {
+		this(probNet, null, computeDecisionTreeForGUI, isCEA);
+	}
 
-		public DANDecisionTreeInference(ProbNet probNet, int treeDepth, boolean computeDecisionTreeForGUI, boolean isCEA) throws NotEvaluableNetworkException {
-			this(probNet, null, treeDepth, computeDecisionTreeForGUI,isCEA);
-		}
+	public DANDecisionTreeInference(ProbNet probNet, EvidenceCase evidenceCase, boolean isCEA)
+			throws NotEvaluableNetworkException {
+		this(probNet, evidenceCase, false, isCEA);
+	}
+	
+	public DANDecisionTreeInference(ProbNet probNet, int treeDepth, boolean computeDecisionTreeForGUI2) throws NotEvaluableNetworkException {
+		this(probNet, treeDepth, computeDecisionTreeForGUI2, false);
+	}
 
-		public DANDecisionTreeInference(ProbNet dan, EvidenceCase evidenceCase, 
-				int treeDepth, boolean computeDecisionTreeForGUI, boolean isCEA)
-				throws NotEvaluableNetworkException {
-			this(dan, evidenceCase, treeDepth, 0, computeDecisionTreeForGUI, isCEA);
-		}
+	public DANDecisionTreeInference(ProbNet probNet, EvidenceCase evidenceCase, boolean computeDecisionTreeForGUI,
+			boolean isCEA) throws NotEvaluableNetworkException {
+		this(probNet, evidenceCase, Integer.MAX_VALUE, computeDecisionTreeForGUI, isCEA);
+	}
 
-		public DANDecisionTreeInference(ProbNet probNet, EvidenceCase evidenceCase, boolean isCEA) throws NotEvaluableNetworkException {
-			this(probNet, evidenceCase, false,isCEA);
-		}
+	public DANDecisionTreeInference(ProbNet probNet, int treeDepth, boolean computeDecisionTreeForGUI, boolean isCEA)
+			throws NotEvaluableNetworkException {
+		this(probNet, null, treeDepth, computeDecisionTreeForGUI, isCEA);
+	}
+	
+	public DANDecisionTreeInference(ProbNet probNet, int treeDepth, boolean computeDecisionTreeForGUI2,
+			EvidenceCase evidenceCase) throws NotEvaluableNetworkException {
+		this(probNet, evidenceCase, treeDepth, computeDecisionTreeForGUI2, false);
+	}
+
+	public DANDecisionTreeInference(ProbNet dan, EvidenceCase evidenceCase, int treeDepth,
+			boolean computeDecisionTreeForGUI, boolean isCEA) throws NotEvaluableNetworkException {
+		this(dan, evidenceCase, treeDepth, 0, computeDecisionTreeForGUI, isCEA);
+	}
 		
-		public DANDecisionTreeInference(ProbNet probNet, EvidenceCase evidenceCase, boolean computeDecisionTreeForGUI, boolean isCEA) throws NotEvaluableNetworkException {
-			this(probNet, evidenceCase, Integer.MAX_VALUE, computeDecisionTreeForGUI,isCEA);
-		}
+	
 		
 		
 		private DANDecisionTreeInference(ProbNet dan, EvidenceCase evidenceCase, int maximumTreeDepth,
@@ -150,6 +164,10 @@ import java.util.Stack;
 		}
 		
 		
+		
+
+		
+
 		
 
 		/**
