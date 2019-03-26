@@ -14,6 +14,7 @@ import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.BasicOperations;
 import org.openmarkov.core.model.graph.Link;
+import org.openmarkov.core.model.network.CEP;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Finding;
 import org.openmarkov.core.model.network.Node;
@@ -24,6 +25,7 @@ import org.openmarkov.core.model.network.State;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.VariableType;
 import org.openmarkov.core.model.network.potential.ExactDistrPotential;
+import org.openmarkov.core.model.network.potential.GTablePotential;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -644,5 +646,15 @@ public class DANOperations {
 		return newEvidenceCase;
 
 	}
+	
+	public static double getOnlyValuePotential(TablePotential potential) {
+		return potential.getFirstValue();
+	}
+	
+	
+	public static CEP getOnlyValuePotentialCEP(GTablePotential potential) {
+		return (CEP) potential.elementTable.get(0);
+	}
+
 
 }

@@ -30,7 +30,7 @@ public class DecompositionGenerateDecisionTree implements GenerateDecisionTree {
 
 	@Override
 	public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) throws IncompatibleEvidenceException {
-		// TODO Auto-generated method stub
+		this.preresolutionEvidence = preresolutionEvidence;
 		
 	}
 

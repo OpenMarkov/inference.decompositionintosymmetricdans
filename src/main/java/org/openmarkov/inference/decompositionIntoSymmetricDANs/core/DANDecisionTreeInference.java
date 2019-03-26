@@ -9,10 +9,11 @@
 
 	import org.openmarkov.core.dt.DecisionTreeBranch;
 	import org.openmarkov.core.dt.DecisionTreeNode;
-	import org.openmarkov.core.exception.IncompatibleEvidenceException;
+import org.openmarkov.core.exception.IncompatibleEvidenceException;
 	import org.openmarkov.core.exception.InvalidStateException;
 	import org.openmarkov.core.exception.NotEvaluableNetworkException;
 	import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.model.network.CEP;
 import org.openmarkov.core.model.network.EvidenceCase;
 	import org.openmarkov.core.model.network.Finding;
 	import org.openmarkov.core.model.network.Node;
@@ -20,6 +21,7 @@ import org.openmarkov.core.model.network.EvidenceCase;
 	import org.openmarkov.core.model.network.ProbNet;
 	import org.openmarkov.core.model.network.State;
 	import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.potential.GTablePotential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.StrategyTree;
 import org.openmarkov.core.model.network.potential.SumPotential;
@@ -157,8 +159,8 @@ import java.util.Stack;
 				}
 			}
 			if (computeDecisionTreeForGUI) {
-				decisionTree.setScenarioProbability(getOnlyValuePotential(this.getProbability()));
-				decisionTree.setUtility(getOnlyValuePotential(this.getUtility()));
+				decisionTree.setScenarioProbability(DANOperations.getOnlyValuePotential(this.getProbability()));
+				decisionTree.setOnlyValueForValuation(this.getUtility());
 			}
 
 		}
@@ -233,7 +235,8 @@ import java.util.Stack;
 				Node utilityNode = probNet.getNode(utilityTreeNode.getVariable());
 				for (Node parentNode : utilityNode.getParents()) {
 					if (parentNode.getNodeType() == NodeType.UTILITY) {
-						DecisionTreeNode treeNode = new DecisionTreeNode(parentNode);
+						//DecisionTreeNode treeNode = new DecisionTreeNode(parentNode);
+						DecisionTreeNode treeNode = FactoryDecisionTree.createInstanceDecisionTreeNode(isCEAnalysis, parentNode);
 						utilityTreeNode.addChild(treeNode);
 						utilityTreeStack.push(treeNode);
 					}
@@ -243,7 +246,7 @@ import java.util.Stack;
 
 		private DecisionTreeNode createDecisionTreeNode(ProbNet dan, Variable rootDecision, EvidenceCase evidence) {
 			setDANNameFromEvidence(dan,evidence);
-			return new DecisionTreeNode(rootDecision, dan);
+			return FactoryDecisionTree.createInstanceDecisionTreeNode(isCEAnalysis, rootDecision, dan);
 		}
 
 		private void setDANNameFromEvidence(ProbNet dan, EvidenceCase evidence) {
@@ -266,9 +269,10 @@ import java.util.Stack;
 
 		private DecisionTreeNode createDecisionTreeNode(ProbNet dan, Node node, EvidenceCase evidence) {
 			setDANNameFromEvidence(dan,evidence);
-			return new DecisionTreeNode(node, dan);
+			return FactoryDecisionTree.createInstanceDecisionTreeNode(isCEAnalysis, node, dan);
 		}
-
+		
+	
 		
 
 		/**
@@ -315,14 +319,13 @@ import java.util.Stack;
 			DecisionTreeBranch treeBranch = new DecisionTreeBranch(dan, x, state);
 			decisionTree.addChild(treeBranch);
 			treeBranch.setChild(auxEval.getDecisionTree());
-			treeBranch.setScenarioProbability(getOnlyValuePotential(auxEval.getProbability()));
-			treeBranch.setUtility(getOnlyValuePotential(auxEval.getUtility()));
+			treeBranch.setScenarioProbability(DANOperations.getOnlyValuePotential(auxEval.getProbability()));
+			// TODO See if this is really necessary
+			//treeBranch.setOnlyValueUtilityOrCEP(auxEval.getUtility());
 		}
 
-		private double getOnlyValuePotential(TablePotential potential) {
-			return potential.getFirstValue();
-		}
-
+		
+	
 		public StrategyTree getOptimalStrategyTree()
 				throws UnexpectedInferenceException, IncompatibleEvidenceException, NotEvaluableNetworkException {
 			return null;
