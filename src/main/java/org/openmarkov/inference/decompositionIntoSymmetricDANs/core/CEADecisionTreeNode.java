@@ -1,5 +1,7 @@
 package org.openmarkov.inference.decompositionIntoSymmetricDANs.core;
 
+import java.text.DecimalFormat;
+
 import org.openmarkov.core.dt.DecisionTreeBranch;
 import org.openmarkov.core.dt.DecisionTreeNode;
 import org.openmarkov.core.model.network.CEP;
@@ -34,6 +36,12 @@ public class CEADecisionTreeNode extends DecisionTreeNode<CEP> {
 	@Override
 	public void setOnlyValueForValuation(TablePotential tablePotential) {
 		setValuation(DANOperations.getOnlyValuePotentialCEP((GTablePotential) tablePotential));		
+	}
+
+	@Override
+	public String formatValuation(DecimalFormat df) {
+		// TODO Auto-generated method stub
+		return "";
 	}
 
 
