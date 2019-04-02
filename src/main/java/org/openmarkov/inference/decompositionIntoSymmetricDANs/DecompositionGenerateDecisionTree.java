@@ -68,7 +68,9 @@ public class DecompositionGenerateDecisionTree implements GenerateDecisionTree {
 		NetworkType networkType = probNet.getNetworkType();
 		
 		if (isUnicriterion) {
-			probNet = TaskUtilities.scaleUtilitiesUnicriterion(probNet);
+			//TODO: Mluque> I've commented next line because it seems the scaling of utilities is performed twice: the first time here, and the second time in somewhere
+			//in the inference core
+			//probNet = TaskUtilities.scaleUtilitiesUnicriterion(probNet);
 		} else {
 			probNet = TaskUtilities.scaleUtilitiesCostEffectiveness(probNet);
 		}
