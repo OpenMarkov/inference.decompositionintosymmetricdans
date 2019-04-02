@@ -54,13 +54,18 @@ public class EvaluationDecisionTreeNode extends DecisionTreeNode<Double> {
 
 
 	@Override
-	public String formatValuation(DecimalFormat df) {
+	public String formatValuation(DecimalFormat df, boolean addSlashPrefixIfItAddsContent) {
 		double utility = getValuation();
 		if (Double.isNaN(utility)) {
 			utility = 0.0;
-		}
-		String auxStr = "U=" + df.format(utility);
+		}		
+		String auxStr = "";
+		if (addSlashPrefixIfItAddsContent) {
+			auxStr += " / ";
+		}		
+		auxStr += " U=" + df.format(utility);
 		return auxStr;
 	}
+
 
 }

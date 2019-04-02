@@ -39,9 +39,20 @@ public class CEADecisionTreeNode extends DecisionTreeNode<CEP> {
 	}
 
 	@Override
-	public String formatValuation(DecimalFormat df) {
-		// TODO Auto-generated method stub
-		return "";
+	public String formatValuation(DecimalFormat df, boolean addSlashPrefixIfItAddsContent) {
+		CEP cep = getValuation();
+		String str;
+		if (cep.getNumIntervals() == 1) {
+			str = "";
+			if (addSlashPrefixIfItAddsContent) {
+				str += " /";
+			}
+			str += " Cost=" + df.format(cep.getCost(0));
+			str += " / Effectiveness=" + df.format(cep.getEffectiveness(0));
+		} else {
+			str = " ";
+		}
+		return str;
 	}
 
 

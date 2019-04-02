@@ -100,7 +100,7 @@ import java.util.Stack;
 				}
 				setProbabilityAndUtilityFromEvaluation(evaluation);
 				// Create the structure of leaves in the DT with utility nodes
-				Node svNode = getSuperValueNode(dan,false);
+				Node svNode = getSuperValueNode(dan,false,isCEA);
 				if (computeDecisionTreeForGUI) {
 					decisionTree = createDecisionTreeNode(dan, svNode,evidenceCase);
 					//TODO Consider in some moment to have the tree structure of SV nodes in the DT in the GUI
@@ -176,15 +176,16 @@ import java.util.Stack;
 		 * Looks for the super value node. If there is none, it creates it.
 		 *
 		 * @param probNet network
+		 * @param isCEA 
 		 * @return supervalue node
 		 */
-		public static Node getSuperValueNode(ProbNet probNet, boolean addSVNodeToTheDAN) {
+		public static Node getSuperValueNode(ProbNet probNet, boolean addSVNodeToTheDAN, boolean isCEA) {
 			Node svNode = null;
 			// Look for leaves
 			List<Node> leaves = getUtilityLeaves(probNet);
 			// if there is more than one leave, create a new super value node
 			if (leaves.size() > 1) {
-				Variable svVariable = new Variable("Global Utility");
+				Variable svVariable = new Variable(!isCEA?"Global Utility":"Value");
 				NodeType svType = NodeType.UTILITY;
 				if (addSVNodeToTheDAN) {
 					svNode = probNet.addNode(svVariable, svType);
