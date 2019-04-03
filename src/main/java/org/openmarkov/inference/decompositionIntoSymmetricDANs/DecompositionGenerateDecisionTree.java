@@ -66,15 +66,7 @@ public class DecompositionGenerateDecisionTree implements GenerateDecisionTree {
 	@Override
 	public DecisionTreeNode getDecisionTree() throws NotEvaluableNetworkException {
 		NetworkType networkType = probNet.getNetworkType();
-		
-		if (isUnicriterion) {
-			//TODO: Mluque> I've commented next line because it seems the scaling of utilities is performed twice: the first time here, and the second time in somewhere
-			//in the inference core
-			//probNet = TaskUtilities.scaleUtilitiesUnicriterion(probNet);
-		} else {
-			probNet = TaskUtilities.scaleUtilitiesCostEffectiveness(probNet);
-		}
-		
+						
 		DecisionTreeComputation computation;
 		
 		boolean isInfluenceDiagram = networkType instanceof InfluenceDiagramType;
