@@ -34,13 +34,13 @@ public class CEADecisionTreeNode extends DecisionTreeNode<CEP> {
 	
 
 	@Override
-	public void setOnlyValueForValuation(TablePotential tablePotential) {
-		setValuation(DANOperations.getOnlyValuePotentialCEP((GTablePotential) tablePotential));		
+	public void setOnlyValueForUtility(TablePotential tablePotential) {
+		setUtility(DANOperations.getOnlyValuePotentialCEP((GTablePotential) tablePotential));		
 	}
 
 	@Override
-	public String formatValuation(DecimalFormat df, boolean addSlashPrefixIfItAddsContent) {
-		CEP cep = getValuation();
+	public String formatUtility(DecimalFormat df, boolean addSlashPrefixIfItAddsContent) {
+		CEP cep = getUtility();
 		String str;
 		if (cep.getNumIntervals() == 1) {
 			str = "";

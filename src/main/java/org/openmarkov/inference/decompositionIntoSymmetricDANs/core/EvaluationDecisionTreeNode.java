@@ -38,9 +38,9 @@ public class EvaluationDecisionTreeNode extends DecisionTreeNode<Double> {
 		boolean isBestDecision = false;
 		if (nodeType == NodeType.DECISION) {
 			isBestDecision = true;
-			double thisUtility = (double) branch.getValuation();
+			double thisUtility = (double) branch.getUtility();
 			for (DecisionTreeElement otherBranch : children) {
-				isBestDecision &= thisUtility >= (double)((DecisionTreeBranch) otherBranch).getValuation();
+				isBestDecision &= thisUtility >= (double)((DecisionTreeBranch) otherBranch).getUtility();
 			}
 		}
 		return isBestDecision;
@@ -48,14 +48,14 @@ public class EvaluationDecisionTreeNode extends DecisionTreeNode<Double> {
 
 
 	@Override
-	public void setOnlyValueForValuation(TablePotential tablePotential) {
-		this.setValuation(DANOperations.getOnlyValuePotential(tablePotential));
+	public void setOnlyValueForUtility(TablePotential tablePotential) {
+		this.setUtility(DANOperations.getOnlyValuePotential(tablePotential));
 	}
 
 
 	@Override
-	public String formatValuation(DecimalFormat df, boolean addSlashPrefixIfItAddsContent) {
-		double utility = getValuation();
+	public String formatUtility(DecimalFormat df, boolean addSlashPrefixIfItAddsContent) {
+		double utility = getUtility();
 		if (Double.isNaN(utility)) {
 			utility = 0.0;
 		}		

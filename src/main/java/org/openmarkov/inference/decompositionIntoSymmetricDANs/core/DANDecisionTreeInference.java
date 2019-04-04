@@ -160,7 +160,7 @@ import java.util.Stack;
 			}
 			if (computeDecisionTreeForGUI) {
 				decisionTree.setScenarioProbability(DANOperations.getOnlyValuePotential(this.getProbability()));
-				decisionTree.setOnlyValueForValuation(this.getUtility());
+				decisionTree.setOnlyValueForUtility(this.getUtility());
 			}
 
 		}
