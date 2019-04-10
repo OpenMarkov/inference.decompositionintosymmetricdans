@@ -47,12 +47,20 @@ public class IDDecisionTreeInference extends DANDecisionTreeInference {
 		super(probNet, evidenceCase, computeDecisionTreeForGUI,isCEA);
 	}
 
+	public IDDecisionTreeInference(ProbNet dan, EvidenceCase evidenceCase, int maximumTreeDepth, int childTreeDepth,
+			boolean computeDecisionTreeForGUI, boolean isCEAnalysis) throws NotEvaluableNetworkException {
+		super(dan, evidenceCase, maximumTreeDepth, childTreeDepth, computeDecisionTreeForGUI, isCEAnalysis);
+	}
+
 	@Override
 	protected List<Variable> getAlwaysObservedVariables(ProbNet network, List<Variable> conditioningVariablesList,
 			EvidenceCase evidenceCase) {
 		return DANOperations.getVariablesObservedFromTheBegginning(network,conditioningVariablesList,evidenceCase, false);
 	}
 	
-	
+	protected DANDecisionTreeInference constructDecisionTreeInference(ProbNet dan, EvidenceCase evidenceCase,
+			int maximumTreeDepth, int childTreeDepth) throws NotEvaluableNetworkException {
+		return new IDDecisionTreeInference(dan, evidenceCase, maximumTreeDepth, childTreeDepth, computeDecisionTreeForGUI(), isCEAnalysis);
+	}
 
 }

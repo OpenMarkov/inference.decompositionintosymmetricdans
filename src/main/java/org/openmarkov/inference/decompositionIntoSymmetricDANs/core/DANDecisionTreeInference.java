@@ -78,13 +78,13 @@ import java.util.Stack;
 	
 		
 		
-		private DANDecisionTreeInference(ProbNet dan, EvidenceCase evidenceCase, int maximumTreeDepth,
+		protected DANDecisionTreeInference(ProbNet dan, EvidenceCase evidenceCase, int maximumTreeDepth,
 				int currentTreeDepth, boolean computeDecisionTreeForGUI, boolean isCEA) throws NotEvaluableNetworkException {
 			super(dan, isCEA);
 			List<Variable> alwaysObservedVariables;
 			boolean thereAreDecisions = !dan.getNodes(NodeType.DECISION).isEmpty();
 
-			this.computeDecisionTreeForGUI = computeDecisionTreeForGUI;
+			this.setComputeDecisionTreeForGUI(computeDecisionTreeForGUI);
 			if (thereAreDecisions) {
 				alwaysObservedVariables = getAlwaysObservedVariables(dan, null, evidenceCase);
 			} else {
@@ -293,8 +293,13 @@ import java.util.Stack;
 		private void childEvaluationDecisionTree(ProbNet dan, EvidenceCase evidenceCase, int maximumTreeDepth,
 				int childTreeDepth, Variable x, State state) throws NotEvaluableNetworkException {
 			DANDecisionTreeInference auxEval = null;
-			auxEval = new DANDecisionTreeInference(dan, evidenceCase, maximumTreeDepth, childTreeDepth, computeDecisionTreeForGUI, isCEAnalysis);
+			auxEval = constructDecisionTreeInference(dan, evidenceCase, maximumTreeDepth, childTreeDepth);
 			addChildEvaluationResultsAndUpdateDecisionTree(auxEval, dan, x, state);
+		}
+
+		protected DANDecisionTreeInference constructDecisionTreeInference(ProbNet dan, EvidenceCase evidenceCase,
+				int maximumTreeDepth, int childTreeDepth) throws NotEvaluableNetworkException {
+			return new DANDecisionTreeInference(dan, evidenceCase, maximumTreeDepth, childTreeDepth, computeDecisionTreeForGUI(), isCEAnalysis);
 		}
 
 		/**
@@ -310,7 +315,7 @@ import java.util.Stack;
 		private void addChildEvaluationResultsAndUpdateDecisionTree(DANDecisionTreeInference childEvaluation, ProbNet dan,
 				Variable x, State state) {
 			super.addResultsOfChildEvaluation(childEvaluation);
-			if (computeDecisionTreeForGUI) {
+			if (computeDecisionTreeForGUI()) {
 				addBranchAndChildToDecisionTree(dan, x, state, childEvaluation);
 			}
 		}
@@ -335,6 +340,14 @@ import java.util.Stack;
 		@Override
 		public DecisionTreeNode getDecisionTree() {
 			return decisionTree;
+		}
+
+		public boolean computeDecisionTreeForGUI() {
+			return computeDecisionTreeForGUI;
+		}
+
+		public void setComputeDecisionTreeForGUI(boolean computeDecisionTreeForGUI) {
+			this.computeDecisionTreeForGUI = computeDecisionTreeForGUI;
 		}
 
 		
