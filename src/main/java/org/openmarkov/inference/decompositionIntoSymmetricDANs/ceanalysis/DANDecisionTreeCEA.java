@@ -31,9 +31,9 @@ public DANDecisionTreeCEA(ProbNet probNet, int depth, boolean computeDecisionTre
 }
 	
 
-	public DANDecisionTreeCEA(ProbNet probNet) {
-	// TODO Auto-generated constructor stub
-}
+	public DANDecisionTreeCEA(ProbNet probNet) throws NotEvaluableNetworkException {
+		this(probNet,null);
+	}
 
 	@Override
 	public DecisionTreeNode getDecisionTree() {		
