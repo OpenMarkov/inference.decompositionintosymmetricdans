@@ -123,7 +123,14 @@ public class DANOperations {
 								for (Node descendant : instantiatedNet.getChildren(disposableNode)) {
 									disposableNodes.push(descendant);
 								}
-								instantiatedNet.removeNode(disposableNode);
+								// Guarantee that the DAN has at least a utility node
+								if (disposableNode.getNodeType() != NodeType.UTILITY
+										|| instantiatedNet.getNodes(NodeType.UTILITY).size() > 1) {
+									instantiatedNet.removeNode(disposableNode);
+								}
+								else {//If the node of utility should be removed, then we leave it in the network with a zero value
+									replaceUtilityPotentialWithZero(instantiatedNet, disposableNode);
+								}
 							}
 						}
 
@@ -149,11 +156,21 @@ public class DANOperations {
 		if (originalNode.getNodeType() == NodeType.DECISION) {
 			instantiatedNet.removeNode(instantiatedNet.getNode(originalNode.getVariable()));
 		}
-
-		//instantiatedNet.removeNode(instantiatedNet.getNode(originalNode.getVariable()));
 		return instantiatedNet;
 	}
+	
+	
+	public static void replaceUtilityPotentialWithZero(ProbNet dan, Node node) {
+		dan.removePotentials(node);
+		TablePotential newUtilityPotential;
+		newUtilityPotential = new TablePotential(Arrays.asList(node.getVariable()),PotentialRole.UNSPECIFIED);
+		double values[] = new double[1];
+		values[0] = 0.0;
+		newUtilityPotential.setValues(values);
+		dan.addPotential(newUtilityPotential);
+	}
 
+	
 	private static void updatePotentialsWithNewVariable(ProbNet instantiatedNet, Variable oldVariable,
 			Variable newVariable) {
 		Hashtable<State, EvidenceCase> evidence = new Hashtable<>();
