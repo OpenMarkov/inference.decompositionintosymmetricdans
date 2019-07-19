@@ -100,7 +100,7 @@ import java.util.Stack;
 				}
 				setProbabilityAndUtilityFromEvaluation(evaluation);
 				// Create the structure of leaves in the DT with utility nodes
-				Node svNode = getSuperValueNode(dan,false,isCEA);
+				Node svNode = getSuperValueNode(dan,isCEA);
 				if (computeDecisionTreeForGUI) {
 					decisionTree = createDecisionTreeNode(dan, svNode,evidenceCase);
 					//TODO Consider in some moment to have the tree structure of SV nodes in the DT in the GUI
@@ -178,18 +178,21 @@ import java.util.Stack;
 		 * @param probNet network
 		 * @param isCEA 
 		 * @return supervalue node
-		 */
-		public static Node getSuperValueNode(ProbNet probNet, boolean addSVNodeToTheDAN, boolean isCEA) {
+		 * TODO: Please, do not remove this method. It was implemented by Íñigo, when the structure of super-value nodes was managed differently in the decision tree GUI.
+		 * It contains a valuable knowledge that could be reused in the future.
+		 */		
+		public static Node oldGetSuperValueNode(ProbNet probNet, boolean addSVNodeToTheDAN, boolean isCEA) {
 			Node svNode = null;
 			// Look for leaves
 			List<Node> leaves = getUtilityLeaves(probNet);
 			// if there is more than one leave, create a new super value node
-			if (leaves.size() > 1) {
+			int numLeaves = leaves.size();
+			if (numLeaves > 1) {
 				Variable svVariable = new Variable(!isCEA?"Global Utility":"Value");
 				NodeType svType = NodeType.UTILITY;
 				if (addSVNodeToTheDAN) {
 					svNode = probNet.addNode(svVariable, svType);
-					List<Variable> leafVariables = new ArrayList<>(leaves.size());
+					List<Variable> leafVariables = new ArrayList<>(numLeaves);
 					for (Node leafNode : leaves) {
 						leafVariables.add(leafNode.getVariable());
 					}
@@ -201,12 +204,29 @@ import java.util.Stack;
 				else {
 					svNode = new Node(probNet,svVariable,svType);
 				}
-			} else if (leaves.size() == 1) {
+			} else if (numLeaves == 1) {
 				svNode = leaves.get(0);
 			}
 			return svNode;
 		}
 		
+		
+		
+		public static Node getSuperValueNode(ProbNet probNet, boolean isCEA) {
+			Node svNode = null;
+			// Look for leaves
+			List<Node> leaves = getUtilityLeaves(probNet);
+			// if there is more than one leave, create a new super value node
+			int numLeaves = leaves.size();
+			if (numLeaves != 1) {
+				Variable svVariable = new Variable(!isCEA?"Global Utility":"Value");
+				NodeType svType = NodeType.UTILITY;
+				svNode = new Node(probNet,svVariable,svType);
+			} else if (numLeaves == 1) {
+				svNode = leaves.get(0);
+			}
+			return svNode;
+		}
 
 		private static List<Node> getUtilityLeaves(ProbNet probNet) {
 			List<Node> leaves = new ArrayList<>();
