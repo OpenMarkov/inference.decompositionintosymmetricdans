@@ -46,10 +46,15 @@ public class IDDecisionTreeInference extends DANDecisionTreeInference {
 	public IDDecisionTreeInference(ProbNet probNet, EvidenceCase evidenceCase, boolean computeDecisionTreeForGUI, boolean isCEA) throws NotEvaluableNetworkException {
 		super(probNet, evidenceCase, computeDecisionTreeForGUI,isCEA);
 	}
+	
+	public IDDecisionTreeInference(ProbNet dan, EvidenceCase evidenceCase, int maximumTreeDepth,
+			boolean computeDecisionTreeForGUI, boolean isCEA) throws NotEvaluableNetworkException {
+		this(dan, evidenceCase, maximumTreeDepth, 0, computeDecisionTreeForGUI, isCEA);
+	}
 
-	public IDDecisionTreeInference(ProbNet dan, EvidenceCase evidenceCase, int maximumTreeDepth, int childTreeDepth,
+	public IDDecisionTreeInference(ProbNet dan, EvidenceCase evidenceCase, int maximumTreeDepth, int currentTreeDepth,
 			boolean computeDecisionTreeForGUI, boolean isCEAnalysis) throws NotEvaluableNetworkException {
-		super(dan, evidenceCase, maximumTreeDepth, childTreeDepth, computeDecisionTreeForGUI, isCEAnalysis);
+		super(dan, evidenceCase, maximumTreeDepth, currentTreeDepth, computeDecisionTreeForGUI, isCEAnalysis);
 	}
 
 	@Override

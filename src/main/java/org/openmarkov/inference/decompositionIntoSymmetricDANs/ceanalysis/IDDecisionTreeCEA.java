@@ -28,8 +28,8 @@ public class IDDecisionTreeCEA extends DANDecisionTreeCEA {
 	 * @throws NotEvaluableNetworkException
 	 */
 	public IDDecisionTreeCEA(ProbNet probNet, int depth, boolean computeDecisionTreeForGUI, EvidenceCase evidence)
-			throws NotEvaluableNetworkException {
-		inferenceProcess = new IDDecisionTreeInference(probNet, depth, computeDecisionTreeForGUI, evidence);
+			throws NotEvaluableNetworkException {		
+		inferenceProcess = new IDDecisionTreeInference(probNet, evidence, depth, computeDecisionTreeForGUI, true);
 	}
 
 }
