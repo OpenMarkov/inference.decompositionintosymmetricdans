@@ -241,8 +241,6 @@ import java.util.Stack;
 		
 		/**
 		 * Adds a utility tree at the tip of each leaf
-		 *
-		 * @param svNode A super value node
 		 */
 		public void addNonSVUtilityNodesToDecisionTree() {
 			// Add utility nodes
