@@ -42,7 +42,6 @@ public class DecompositionGenerateDecisionTree implements GenerateDecisionTree {
 	
 	/**
 	 * @param probNet a network (usually containing decisions and utility nodes)
-	 * @throws NotEvaluableNetworkException
 	 */
 	public DecompositionGenerateDecisionTree(ProbNet probNet)  {
 		 this(probNet,5);
@@ -51,7 +50,6 @@ public class DecompositionGenerateDecisionTree implements GenerateDecisionTree {
 	
 	/**
 	 * @param probNet a network (usually containing decisions and utility nodes)
-	 * @throws NotEvaluableNetworkException
 	 */
 	public DecompositionGenerateDecisionTree(ProbNet probNet, int depth)  {
 		 this.probNet = probNet.copy();

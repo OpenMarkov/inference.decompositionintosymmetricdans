@@ -556,7 +556,7 @@ public class DANOperations {
 	 * @param conditioningVariablesList
 	 * @param evidenceCase
 	 * @param isDAN if true is DAN, otherwise is ID
-	 * @return
+	 * @return the list variables observed from the beginning
 	 */
 	public static List<Variable> getVariablesObservedFromTheBegginning(ProbNet dan, List<Variable> conditioningVariablesList,
 			EvidenceCase evidenceCase,boolean isDAN){
