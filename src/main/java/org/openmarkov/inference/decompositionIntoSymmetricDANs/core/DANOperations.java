@@ -431,7 +431,8 @@ public class DANOperations {
 
 	/**
 	 * @param probNet
-	 * @return List of asymmetric observed variables (The A's variables given that the link A->B has restrictions)
+	 * @return List of asymmetric observed variables (The A's variables given
+	 * that the link A-&gt;B has restrictions)
 	 */
 	public static List<Variable> getAsymmetricObservableVariables(ProbNet probNet) {
 		List<Variable> asymetricObservableVariables = new ArrayList<>();

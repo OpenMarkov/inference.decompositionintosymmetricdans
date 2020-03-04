@@ -178,7 +178,7 @@ import java.util.Stack;
 		 * @param probNet network
 		 * @param isCEA 
 		 * @return supervalue node
-		 * TODO: Please, do not remove this method. It was implemented by Íñigo, when the structure of super-value nodes was managed differently in the decision tree GUI.
+		 * TODO: Please, do not remove this method. It was implemented by Iñigo, when the structure of super-value nodes was managed differently in the decision tree GUI.
 		 * It contains a valuable knowledge that could be reused in the future.
 		 */		
 		public static Node oldGetSuperValueNode(ProbNet probNet, boolean addSVNodeToTheDAN, boolean isCEA) {
