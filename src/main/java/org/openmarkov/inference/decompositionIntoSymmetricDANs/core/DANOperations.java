@@ -381,23 +381,25 @@ public class DANOperations {
 					//We ensure here that the first variable of a utility potential is the variable of the utility node.
 					//This condition is necessary to correctly evaluate the network with VariableEliminationCore
 					List<TablePotential> projectedPotentials = potential.tableProject(decisionEvidence, null);
-					TablePotential potentialProjectedFromTreeADD = projectedPotentials.get(0);
-					Potential newPotential;
-					Node newConditionedVariable = probNet
-							.getNode(potentialProjectedFromTreeADD.getConditionedVariable());
-					NodeType utilityType = NodeType.UTILITY;
-					if (((newConditionedVariable == null) || (newConditionedVariable.getNodeType() != utilityType)) && (
-							node.getNodeType() == utilityType
-					)) {
-						List<Variable> newVarsPotential = new ArrayList<>();
-						newVarsPotential.add(conditionedVariable);
-						newVarsPotential.addAll(potentialProjectedFromTreeADD.getVariables());
-						newPotential = new ExactDistrPotential(newVarsPotential, PotentialRole.UNSPECIFIED,
-								potentialProjectedFromTreeADD.values);
-					} else {
-						newPotential = potentialProjectedFromTreeADD;
+					if (projectedPotentials.size()>0) {
+						TablePotential potentialProjectedFromTreeADD = projectedPotentials.get(0);
+						Potential newPotential;
+						Node newConditionedVariable = probNet
+								.getNode(potentialProjectedFromTreeADD.getConditionedVariable());
+						NodeType utilityType = NodeType.UTILITY;
+						if (((newConditionedVariable == null) || (newConditionedVariable.getNodeType() != utilityType)) && (
+								node.getNodeType() == utilityType
+						)) {
+							List<Variable> newVarsPotential = new ArrayList<>();
+							newVarsPotential.add(conditionedVariable);
+							newVarsPotential.addAll(potentialProjectedFromTreeADD.getVariables());
+							newPotential = new ExactDistrPotential(newVarsPotential, PotentialRole.UNSPECIFIED,
+									potentialProjectedFromTreeADD.values);
+						} else {
+							newPotential = potentialProjectedFromTreeADD;
+						}
+						node.setPotential(newPotential);
 					}
-					node.setPotential(newPotential);
 				}
 			}
 		}
